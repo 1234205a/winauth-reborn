@@ -12,7 +12,18 @@ The original [WinAuth](https://github.com/winauth/winauth) stopped receiving upd
 
 ---
 
-## Highlights
+## What is WinAuth?
+
+**WinAuth** is a classic open-source, portable two-factor authenticator (2FA) for Windows. It lets you generate and manage verification codes for all your accounts directly on your desktop—no phone required.
+
+- **Portable, Open Source & Local-Only**: No installer and no third-party cloud servers. All secrets stay encrypted locally on your PC, and the full source code is open for inspection.
+- **Broad Protocol & Platform Support**: Supports standard RFC 6238 (TOTP—Google, Microsoft, GitHub, Cloudflare, exchanges, etc.) and HOTP counter-based tokens, plus native support for **Steam (Guard codes + trade/market confirmations)**, Battle.net, Guild Wars 2, Trion / Glyph, RuneScape, and SWTOR.
+- **Fast Desktop Workflow**: Manage multiple authenticators side by side with on-demand or auto-refresh display, double-click copy, and global hotkeys (show notification, copy to clipboard, or type directly into the active/target window).
+- **Strong Encryption & Backup Friendly**: Protect your config with a master password, bind it to your Windows account or machine, add per-entry passwords, use portable mode, and import/export via standard `otpauth://` (`KeyUriFormat`).
+
+---
+
+## Why WinAuth Reborn? (v3.7.0 Improvements)
 
 - **Fixed Steam Trade Confirmations**: Updated to Steam's current authentication and confirmation APIs—login, token refresh, listing, accepting, and cancelling confirmations work again.
 - **Crisp High-DPI Rendering**: Enabled System DPI awareness, scaled MetroFramework and custom list controls, and fixed clipped polling controls in the confirmations dialog.
