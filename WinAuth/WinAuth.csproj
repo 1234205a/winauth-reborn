@@ -34,9 +34,9 @@
     <UpdatePeriodically>true</UpdatePeriodically>
     <UpdateRequired>false</UpdateRequired>
     <MapFileExtensions>false</MapFileExtensions>
-    <InstallUrl>https://github.com/1234205a/winauth</InstallUrl>
-    <UpdateUrl>https://github.com/1234205a/winauth</UpdateUrl>
-    <SupportUrl>https://github.com/1234205a/winauth</SupportUrl>
+    <InstallUrl>https://github.com/1234205a/winauth-reborn</InstallUrl>
+    <UpdateUrl>https://github.com/1234205a/winauth-reborn</UpdateUrl>
+    <SupportUrl>https://github.com/1234205a/winauth-reborn</SupportUrl>
     <ErrorReportUrl>https://code.google.com/p/winauth/issues/list</ErrorReportUrl>
     <TargetCulture>en</TargetCulture>
     <ProductName>WinAuth Reborn</ProductName>
