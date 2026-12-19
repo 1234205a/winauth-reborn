@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -14,7 +14,7 @@
     <TargetFrameworkProfile>
     </TargetFrameworkProfile>
     <IsWebBootstrapper>true</IsWebBootstrapper>
-    <AssemblyVersion>3.6.2.31</AssemblyVersion>
+    <AssemblyVersion>3.7.0.0</AssemblyVersion>
     <PrimaryVersionType>AssemblyVersionAttribute</PrimaryVersionType>
     <AssemblyInfoFilePath>Properties\AssemblyInfo.cs</AssemblyInfoFilePath>
     <UpdateAssemblyVersion>True</UpdateAssemblyVersion>
@@ -34,12 +34,12 @@
     <UpdatePeriodically>true</UpdatePeriodically>
     <UpdateRequired>false</UpdateRequired>
     <MapFileExtensions>false</MapFileExtensions>
-    <InstallUrl>https://winauth.com/downloads/</InstallUrl>
-    <UpdateUrl>https://winauth.com/downloads/</UpdateUrl>
-    <SupportUrl>https://winauth.com</SupportUrl>
+    <InstallUrl>https://github.com/1234205a/winauth</InstallUrl>
+    <UpdateUrl>https://github.com/1234205a/winauth</UpdateUrl>
+    <SupportUrl>https://github.com/1234205a/winauth</SupportUrl>
     <ErrorReportUrl>https://code.google.com/p/winauth/issues/list</ErrorReportUrl>
     <TargetCulture>en</TargetCulture>
-    <ProductName>WinAuth</ProductName>
+    <ProductName>WinAuth Reborn</ProductName>
     <PublisherName>Colin Mackie</PublisherName>
     <MinimumRequiredVersion>3.0.10.0</MinimumRequiredVersion>
     <CreateWebPageOnPublish>true</CreateWebPageOnPublish>
@@ -96,7 +96,7 @@
     <ManifestKeyFile>codesign.pfx</ManifestKeyFile>
   </PropertyGroup>
   <PropertyGroup>
-    <GenerateManifests>true</GenerateManifests>
+    <GenerateManifests>false</GenerateManifests>
   </PropertyGroup>
   <PropertyGroup>
     <TargetZone>LocalIntranet</TargetZone>
@@ -525,6 +525,89 @@
     <None Include="Resources\BluePixel.png" />
     <EmbeddedResource Include="Resources\RefreshIconWithLock.png" />
     <EmbeddedResource Include="Resources\WinAuthIcon.png" />
+    <EmbeddedResource Include="Resources\Pack_etsy.png" />
+    <EmbeddedResource Include="Resources\Pack_british_airways.png" />
+    <EmbeddedResource Include="Resources\Pack_unimi.png" />
+    <EmbeddedResource Include="Resources\Pack_mteam.png" />
+    <EmbeddedResource Include="Resources\Pack_chatgpt.png" />
+    <EmbeddedResource Include="Resources\Pack_openai.png" />
+    <EmbeddedResource Include="Resources\Pack_claude_ai.png" />
+    <EmbeddedResource Include="Resources\Pack_google_gemini.png" />
+    <EmbeddedResource Include="Resources\Pack_deepseek.png" />
+    <EmbeddedResource Include="Resources\Pack_wechat.png" />
+    <EmbeddedResource Include="Resources\Pack_qq.png" />
+    <EmbeddedResource Include="Resources\Pack_bilibili.png" />
+    <EmbeddedResource Include="Resources\Pack_weibo.png" />
+    <EmbeddedResource Include="Resources\Pack_x.png" />
+    <EmbeddedResource Include="Resources\Pack_discord.png" />
+    <EmbeddedResource Include="Resources\Pack_telegram.png" />
+    <EmbeddedResource Include="Resources\Pack_reddit.png" />
+    <EmbeddedResource Include="Resources\Pack_instagram.png" />
+    <EmbeddedResource Include="Resources\Pack_facebook.png" />
+    <EmbeddedResource Include="Resources\Pack_tiktok.png" />
+    <EmbeddedResource Include="Resources\Pack_youtube.png" />
+    <EmbeddedResource Include="Resources\Pack_twitch.png" />
+    <EmbeddedResource Include="Resources\Pack_whatsapp.png" />
+    <EmbeddedResource Include="Resources\Pack_linkedin.png" />
+    <EmbeddedResource Include="Resources\Pack_bluesky.png" />
+    <EmbeddedResource Include="Resources\Pack_mastodon.png" />
+    <EmbeddedResource Include="Resources\Pack_steam.png" />
+    <EmbeddedResource Include="Resources\Pack_epic_games.png" />
+    <EmbeddedResource Include="Resources\Pack_playstation.png" />
+    <EmbeddedResource Include="Resources\Pack_xbox.png" />
+    <EmbeddedResource Include="Resources\Pack_nintendo_switch.png" />
+    <EmbeddedResource Include="Resources\Pack_riot.png" />
+    <EmbeddedResource Include="Resources\Pack_roblox.png" />
+    <EmbeddedResource Include="Resources\Pack_minecraft.png" />
+    <EmbeddedResource Include="Resources\Pack_genshin_impact_icon.png" />
+    <EmbeddedResource Include="Resources\Pack_github.png" />
+    <EmbeddedResource Include="Resources\Pack_gitlab.png" />
+    <EmbeddedResource Include="Resources\Pack_gitea.png" />
+    <EmbeddedResource Include="Resources\Pack_cloudflare.png" />
+    <EmbeddedResource Include="Resources\Pack_aws.png" />
+    <EmbeddedResource Include="Resources\Pack_google.png" />
+    <EmbeddedResource Include="Resources\Pack_gmail.png" />
+    <EmbeddedResource Include="Resources\Pack_microsoft.png" />
+    <EmbeddedResource Include="Resources\Pack_apple.png" />
+    <EmbeddedResource Include="Resources\Pack_oracle.png" />
+    <EmbeddedResource Include="Resources\Pack_aliyun.png" />
+    <EmbeddedResource Include="Resources\Pack_tailscale.png" />
+    <EmbeddedResource Include="Resources\Pack_digital_ocean.png" />
+    <EmbeddedResource Include="Resources\Pack_docker.png" />
+    <EmbeddedResource Include="Resources\Pack_npm.png" />
+    <EmbeddedResource Include="Resources\Pack_proton_mail.png" />
+    <EmbeddedResource Include="Resources\Pack_proton_pass.png" />
+    <EmbeddedResource Include="Resources\Pack_vercel.png" />
+    <EmbeddedResource Include="Resources\Pack_netlify.png" />
+    <EmbeddedResource Include="Resources\Pack_supabase.png" />
+    <EmbeddedResource Include="Resources\Pack_n8n.png" />
+    <EmbeddedResource Include="Resources\Pack_bitwarden.png" />
+    <EmbeddedResource Include="Resources\Pack_vaultwarden.png" />
+    <EmbeddedResource Include="Resources\Pack_1password.png" />
+    <EmbeddedResource Include="Resources\Pack_synology.png" />
+    <EmbeddedResource Include="Resources\Pack_home_assistant.png" />
+    <EmbeddedResource Include="Resources\Pack_proxmox.png" />
+    <EmbeddedResource Include="Resources\Pack_truenas.png" />
+    <EmbeddedResource Include="Resources\Pack_unraid.png" />
+    <EmbeddedResource Include="Resources\Pack_openwrt.png" />
+    <EmbeddedResource Include="Resources\Pack_mikrotik.png" />
+    <EmbeddedResource Include="Resources\Pack_wireguard.png" />
+    <EmbeddedResource Include="Resources\Pack_adguard_home.png" />
+    <EmbeddedResource Include="Resources\Pack_plex.png" />
+    <EmbeddedResource Include="Resources\Pack_jellyfin.png" />
+    <EmbeddedResource Include="Resources\Pack_grafana.png" />
+    <EmbeddedResource Include="Resources\Pack_portainer.png" />
+    <EmbeddedResource Include="Resources\Pack_nextcloud.png" />
+    <EmbeddedResource Include="Resources\Pack_notion.png" />
+    <EmbeddedResource Include="Resources\Pack_figma.png" />
+    <EmbeddedResource Include="Resources\Pack_adobe.png" />
+    <EmbeddedResource Include="Resources\Pack_dropbox.png" />
+    <EmbeddedResource Include="Resources\Pack_amazon.png" />
+    <EmbeddedResource Include="Resources\Pack_paypal.png" />
+    <EmbeddedResource Include="Resources\Pack_stripe.png" />
+    <EmbeddedResource Include="Resources\Pack_ebay.png" />
+    <EmbeddedResource Include="Resources\Pack_aliexpress.png" />
+    <EmbeddedResource Include="Resources\Pack_wise_moneytransfer.png" />
     <EmbeddedResource Include="Resources\BitcoinIcon.png" />
     <EmbeddedResource Include="Resources\BitcoinGoldIcon.png" />
     <EmbeddedResource Include="Resources\LitecoinIcon.png" />
@@ -643,6 +726,17 @@
   </ItemGroup>
   <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="GenerateSatelliteAssemblies">
+    <PropertyGroup>
+      <_SatRef45>$(MSBuildProjectDirectory)\..\Net4.5\packages\Microsoft.NETFramework.ReferenceAssemblies.net45.1.0.3\build\.NETFramework\v4.5\mscorlib.dll</_SatRef45>
+      <_SatCsc>C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe</_SatCsc>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)zh-CN;$(IntermediateOutputPath)de" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)sat_zh-CN.cs" Overwrite="true" Lines='using System.Reflection%3B [assembly: AssemblyTitle("WinAuth Reborn")] [assembly: AssemblyVersion("3.7.0.0")] [assembly: AssemblyCulture("zh-CN")]' />
+    <WriteLinesToFile File="$(IntermediateOutputPath)sat_de.cs" Overwrite="true" Lines='using System.Reflection%3B [assembly: AssemblyTitle("WinAuth Reborn")] [assembly: AssemblyVersion("3.7.0.0")] [assembly: AssemblyCulture("de")]' />
+    <Exec Command='"$(_SatCsc)" /nologo /target:library /optimize+ /nostdlib+ /noconfig /reference:"$(_SatRef45)" /out:"$(IntermediateOutputPath)zh-CN\WinAuth.resources.dll" /resource:"$(IntermediateOutputPath)WinAuth.Resources.strings.zh-CN.resources",WinAuth.Resources.strings.zh-CN.resources "$(IntermediateOutputPath)sat_zh-CN.cs"' />
+    <Exec Command='"$(_SatCsc)" /nologo /target:library /optimize+ /nostdlib+ /noconfig /reference:"$(_SatRef45)" /out:"$(IntermediateOutputPath)de\WinAuth.resources.dll" /resource:"$(IntermediateOutputPath)WinAuth.Resources.strings.de.resources",WinAuth.Resources.strings.de.resources "$(IntermediateOutputPath)sat_de.cs"' />
+  </Target>
   <PropertyGroup>
     <PostBuildEvent>
     </PostBuildEvent>

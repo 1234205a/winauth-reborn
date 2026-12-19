@@ -1,145 +1,83 @@
-# Windows Authenticator
+# WinAuth Reborn
 
-*WinAuth is a portable, open-source Authenticator for Windows that provides counter or time-based RFC 6238 authenticators and common implementations, such as the Google Authenticator. WinAuth can be used with many Bitcoin trading websites as well as games, supporting Battle.net (World of Warcraft, Hearthstone, Heroes of the Storm, Diablo), Guild Wars 2, Glyph (Rift and ArcheAge), WildStar, RuneScape, SWTOR and Steam.*
+> Fork 自 [winauth/winauth](https://github.com/winauth/winauth)（原版已于 2019 年停止维护），遵循 GNU GPL v3.0 开源协议。
+> 保持与原版 `%APPDATA%\WinAuth\winauth.xml` 配置完全兼容，直接替换运行即可。
 
-----
+**WinAuth Reborn** 是一个持续可用的 Windows 开源两步验证器（RFC 6238 / HOTP / Steam / Battle.net 等）维护分支，重点修复了 Steam 新版交易确认登录接口，并带来高分屏清晰渲染、完整简体中文化以及现代品牌高清图标与智能匹配。
 
-## Download Latest Beta Version
+---
 
-The latest beta version is WinAuth 3.6 and is available from the [releases](https://github.com/winauth/winauth/releases) page. Please do not use this version unless you are testing new features.
+## 核心改进（v3.7.0）
 
-This will likely be the last version of WinAuth when released as 3.7. It has reached the end of its useful life and requires a massive UI overhaul. My thanks to everyone who has used WinAuth, provided fixes and useful suggestions.
+### 1. 修复 Steam 交易确认（新协议重写）
+- 将已停用的老版 Steam 网页登录流程（`/mobilelogin/dologin`、`GetWGToken`、`mobileconf/conf` HTML）重写为现行 Steam API：
+  - `IAuthenticationService/GetPasswordRSAPublicKey/v1/`
+  - `IAuthenticationService/BeginAuthSessionViaCredentials/v1/`
+  - `IAuthenticationService/UpdateAuthSessionWithSteamGuardCode/v1/`（自动提交手机令牌动态码）
+  - `IAuthenticationService/PollAuthSessionStatus/v1/`
+  - `IAuthenticationService/GenerateAccessTokenForApp/v1/`（自动刷新 `access_token`，临期续期 `refresh_token`）
+- 交易确认列表改用 `mobileconf/getlist` JSON 接口（`m=react`），确认/取消改用 `tag=accept` / `tag=reject` 签名规则，详情页增加摘要卡片降级保护。
+- 向后兼容旧版 `winauth.xml`：旧版失效的 `oauthtoken` 自动识别为未登录，不会卡死。
+- 日志脱敏：不记录密码、加密密码、`refresh_token`、`access_token` 与 Cookie。
 
-----
+### 2. 高分屏（High-DPI）清晰渲染
+- 在 `app.manifest` 中启用 `dpiAware=true` / `dpiAwareness=System` 及 Windows 10/11 兼容性声明。
+- 改造 `MetroFramework`（字体、窗体标题栏/边距、按钮、复选框、单选框、下拉框）与主列表 `AuthenticatorListBox`（行高、图标、饼图、命中检测、重命名框），启用 `HighQualityBicubic` 与 `ClearTypeGridFit`。
+- 修复 Steam 交易确认窗口在高分屏下底部轮询栏截断、控件重叠的问题，支持窗口缩放自适应排版；主窗口最大尺寸提升至 `3840×2160`。
 
-## Download Latest Stable Version (WinAuth 3.5)
+### 3. 完整简体中文化
+- 补全 `strings.zh-CN.resx` 全部 **170 个词条**（相对英文原版 127 个词条 **0 缺失**），涵盖主界面、右键菜单、Steam 交易确认窗口、密钥、恢复代码、导出、检查更新等弹窗。
+- 修复 `ResourceForm` 按 `CurrentCulture` 而非 `CurrentUICulture` 读取资源的bug（非中国区域但使用简体中文界面的 Windows 系统也能稳定显示中文）。
+- 请求 Steam 社区时自动附带 `Steam_Language=schinese` / `tchinese` Cookie，使 Steam 确认内容优先返回中文。
 
-WinAuth provides an alternative solution to combine various two-factor authenticator services in one convenient place.
+### 4. 内置 80+ 现代品牌高清图标与智能匹配
+- 保留原版经典刷新圆圈图标与游戏老图标风格，同时原地升级 34 个常用默认品牌图标（`48×48` → `96×96`），并将设置齿轮重绘为清晰 `64×64` 矢量图。
+- 整合 **80+ 个**开源高清品牌图标（来自 [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons) 等），在右键 **图标** 菜单中按中文分类（`AI 服务`、`社交与通讯`、`游戏平台`、`云服务与开发`、`自托管与工具`、`购物与支付`、`加密货币`、`其他经典图标`）。
+- **自动按名称匹配图标**：未手动指定图标（`Skin` 为空）时，会自动根据条目名称匹配品牌图标（优先取括号 `(` 前的服务名，避免被 `(@gmail.com)` 邮箱域名误判）。手动右键选择图标仍拥有最高优先级。
+- 自定义导入图标清晰度上限从 `48×48` 提升至 `128×128`，默认打开目录优先指向程序旁的 `icons\` 文件夹。
 
-This is the latest stable version and can be downloaded from the [releases](https://github.com/winauth/winauth/releases) page, or directly from:
+---
 
-[Latest Version (WinAuth-3.5.1)](https://github.com/winauth/winauth/releases/download/3.5.1/WinAuth-3.5.1.zip)
+## 使用说明
 
-There is also a [.Net 3.5 build of WinAuth](https://github.com/winauth/winauth/releases/download/3.5.1/WinAuth-3.5.1-NET35.zip) that can be run on Windows 7 installations "out of the box".
+1. **先备份配置**：运行前建议备份 `%APPDATA%\WinAuth\winauth.xml`。
+2. 退出正在运行的旧版 WinAuth（包括系统托盘图标）。
+3. 解压发布包，运行 `WinAuth.exe`（需 Windows 自带 .NET Framework 4.5+）。
+4. 现有账号、密钥和验证器会直接沿用；如需 Steam 交易确认，右键 Steam 条目选择 **交易确认**，重新登录一次即可保存新会话令牌。
 
-<img src="https://winauth.github.io/winauth/images/winauth3-preview.png" alt="WinAuth3 Preview" />
+---
 
-Features include:
+## 从源码一键编译（无需安装 Visual Studio）
 
-  * Support for time-based RFC 6238 authenticators (e.g. Google Authenticator) and HOTP counter-based authenticators
-  * Supports Battle.net (World of Warcraft, Hearthstone, Heroes of the Storm, Diablo III), GuildWars 2, Trion / Glyph (Rift, ArcheAge), RuneScape, WildStar, SWTOR and Steam
-  * Supports Steam's SteamGuard and trading confirmations
-  * Supports many Bitcoin trading websites such as Coinbase, Gemini, Circle, Bitstamp, BTC-e, Cryptsy
-  * Displays multiple authenticators simultaneously
-  * Codes displayed and refreshed automatically or on demand
-  * Data is protected with your password, locked to Windows machine or account, or a YubiKey
-  * Additional password protection per authenticator
-  * Restore features for supported authenticators, e.g. Battle.net and Rift
-  * Selection of standard or custom icons
-  * Hot-key binding with standard or custom actions, such as code notification, keyboard input, and copy to clipboard
-  * Portable mode preventing changes to other files or registry settings
-  * Import and export in UriKeyFormat and from Authenticator Plus for Android 
+在 Windows PowerShell 中直接运行仓库根目录的 `build.ps1`：
 
-#### Updates
+```powershell
+.\build.ps1
+```
 
-  * 3.5.1 - Issue#366: fix spamming notifications when Steam is down. Hide confim/cancel all buttons on login.
+脚本会自动：
+1. 从 NuGet 恢复所需的 7 个依赖包及 `Microsoft.NETFramework.ReferenceAssemblies.net45`（1.0.3）；
+2. 调用系统自带的 `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe` 与 `csc.exe` 编译 `WinAuth.exe` 以及 `zh-CN` / `de` 多语言卫星程序集；
+3. 输出到 `dist\WinAuth\`（可用 `-OutDir` 指定输出目录，`-CleanSymbols` 剔除 `.pdb`/`.xml` 符号文件）。
 
-### How To Use
+> **说明**：由于原仓库未包含 C++ 编译生成的 YubiKey 原生 DLL（`WinAuth.YubiKey.x86/x64.dll`），本构建版本未内嵌该原生库，并在加载处添加了安全判空提示。
 
-Use the following link to download the latest version of WinAuth, or go to the [Releases](https://github.com/winauth/winauth/releases) page.
+---
 
-Requires [Microsoft .Net 4.5](http://www.microsoft.com/en-us/download/details.aspx?id=30653)
+## English Summary
 
-To use:
-  * Download the latest stable version of WinAuth
-  * There is no installation required, just open the zip file and extract the WinAuth.exe file to anywhere on your computer
-  * Double-click or run WinAuth.exe
-  * Click the Add button to add or import an authenticator
-  * Right-click any authenticator to bring up context menu
-  * Click the icon on the right to show the current code, if auto-refresh is not enabled
-  * Click cog/options icon for program options
+**WinAuth Reborn** is a maintained fork of [winauth/winauth](https://github.com/winauth/winauth) (GPL-3.0), fully compatible with existing `%APPDATA%\WinAuth\winauth.xml` configs:
 
-To compile and build from source:
-  * Download source code file or clone project
-  * Requires Microsoft Visual Studio 2015
-  * any other dependencies are included in the source tree in the 3rd Party folder
-  * Use [ILMerge](http://research.microsoft.com/en-us/people/mbarnett/ilmerge.aspx ) to combine assemblies into one single exe file
+- **Fixed Steam Trade Confirmations**: Migrated from deprecated `/mobilelogin/dologin` & `GetWGToken` to `IAuthenticationService` + `mobileconf/getlist` JSON + `mobileconf/ajaxop` (`m=react`, `tag=accept`/`reject`).
+- **High-DPI Awareness**: System DPI manifest, scaled MetroFramework controls, ClearType & bicubic rendering, and responsive `ShowSteamTradesForm` layout.
+- **Complete Simplified Chinese Localization**: 170 localized entries (0 missing vs English), `CurrentUICulture` resource lookup, and `Steam_Language` cookie support.
+- **80+ Modern HD Brand Icons & Auto-Matching**: Categorized right-click icon menu, upgraded default brand PNGs, and smart name-based icon auto-matching.
+- **One-Command Build without VS**: Run `.\build.ps1` using built-in Windows MSBuild 4.0 and NuGet reference assemblies.
 
-### New Features
+---
 
-Version 3.5 includes Steam trade confirmations.
+## 致谢与协议
 
-<img src="https://winauth.github.io/winauth/images/2013/07/steamconf1.png" alt="steamconf" class="aligncenter" />
-
-If you registered SteamGuard with WinAuth 3.3.7 or earlier, you will need to remove it from your Steam account and add it again. This is because WinAuth 3.3 only kept information relevant to generating the SteamGuard authenticator codes, however, confirmations needs more information.
-
-You can go into the normal Steam client, choose Account Details, then click "Manage Steam Guard". Click the Remove Authenticator button and enter the recovery code (aka revocation code - found from right-clicking in WinAuth).
-
-Once the new authenticator is added, you will have an extra option when right-clicking called "Confirmations...". This will login with your username/password and show your current trade confirmations. You can click to view more details, and use the buttons to accept or reject them.
-
-If you choose "remember me", WinAuth will keep you logged in (does not keep your username/password) so you can quickly go into Confirmations again.
-
-----
-
-## COMMON QUESTIONS
-
-#### Is it secure? Is it safe?
-
-All authenticators just provide another layer of security. None are 100% effective.
-
-A physical/keychain device is by far the best protection. Although still subject to any man-in-the-middle attack, there is no way to get at the secret key stored within it. If you are at all concerned, get one of these.
-
-An iPhone app or app on a non-rooted Android device is also secure. There is no way to get at the secret key stored on the device, however, some apps provides way to export the key that could compromise your authenticator if you do not physically protect your phone. Also if those apps backup their data elsewhere, that data could be vulnerable.
-
-A rooted-Android phone can have your secret key read off it by an app with access. Some apps also do not encrypt the keys and so this should be considered risky.
-
-WinAuth stores you secret key in an encrypted file on your computer. Whilst it cannot therefore provide the same security as a separate physical device, as much as possible has been done to protect the key on your machine. As above, physical access to your machine would be the only way to compromise any authenticator.
-
-#### I'm concerned this might be a virus / malware / keylogger
-
-WinAuth has been around and used since mid-2010 and has been downloaded by thousands of users.
-
-It has always been open-source allowing everyone to inspect and review the code. A binary is provided, but the source code is always released simultaneously so that you can review the code and build it yourself.
-
-No personal information is sent out to any other 3rd party servers. It never even sees your account information, only your authenticator details.
-
-There are no other executables installed on your machine. There is no installer doing things you are unable to monitor. WinAuth is portable so you can just run it from anywhere.
-
-#### I found WinAuth on another website, is it the same thing?
-
-WinAuth source code is uploaded to GitHub at http://github.com/winauth/winauth and pre-built binaries are in [releases](https://github.com/winauth/winauth/releases). It is not published anywhere else, so please do not download any other programs claiming to be WinAuth.
-
-#### Where does WinAuth save my authenticator information?
-
-Unlike some other authenticator applications, WinAuth does not store/send your information to any 3rd party servers. Your authenticator information is saved by default in your account roaming profile, i.e. c:\Users\<username>\AppData\Roaming\WinAuth. However, this file can be moved anywhere and passed into WinAuth when run.
-
-----
-
-## More Information
-
-All trademarks are recognised, including but not limited to:
-
-  * Blizzard, Battle.net, World of Warcraft, Starcraft, Diablo
-  * ArenaNet, Guild Wars 2
-  * Trion, Rift
-  * Google
-  * Microsoft
-  * Steam
-
-----
-
-## Author
-
-WinAuth was written by Colin Mackie. Copyright (C) 2010-2017.
-
-Bitcoin donations can be sent to `1C4bMkMATViiWYsmJSDUx2MruWM785C36Y`
-
-----
-
-## License
-
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License  along with this program.  If not, see http://www.gnu.org/licenses/.
+- 原项目：[WinAuth](https://github.com/winauth/winauth) by Colin Mackie
+- 现代品牌图标库：[homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons)
+- 许可证：GNU General Public License v3.0（详见 `LICENSE`）

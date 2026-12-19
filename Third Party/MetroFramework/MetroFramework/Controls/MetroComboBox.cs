@@ -344,12 +344,23 @@ namespace MetroFramework.Controls
                 e.Graphics.DrawRectangle(p, boxRect);
             }
 
+            float dpi = MetroFonts.DpiScale;
+            int arrowLeft = (int)Math.Round(20 * dpi);
+            int arrowRight = (int)Math.Round(9 * dpi);
+            int arrowMid = (int)Math.Round(15 * dpi);
+            int arrowUp = (int)Math.Round(2 * dpi);
+            int arrowDown = (int)Math.Round(4 * dpi);
             using (SolidBrush b = new SolidBrush(foreColor))
             {
-                e.Graphics.FillPolygon(b, new Point[] { new Point(Width - 20, (Height / 2) - 2), new Point(Width - 9, (Height / 2) - 2), new Point(Width - 15,  (Height / 2) + 4) });
+                e.Graphics.FillPolygon(b, new Point[] {
+                    new Point(Width - arrowLeft, (Height / 2) - arrowUp),
+                    new Point(Width - arrowRight, (Height / 2) - arrowUp),
+                    new Point(Width - arrowMid, (Height / 2) + arrowDown)
+                });
             }
 
-            Rectangle textRect = new Rectangle(2, 2, Width - 20, Height - 4);
+            int textPad = (int)Math.Round(4 * dpi);
+            Rectangle textRect = new Rectangle(textPad, 2, Math.Max(10, Width - arrowLeft - textPad), Math.Max(10, Height - 4));
 
             TextRenderer.DrawText(e.Graphics, Text, MetroFonts.ComboBox(metroComboBoxSize, metroComboBoxWeight), textRect, foreColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
 
@@ -530,7 +541,7 @@ namespace MetroFramework.Controls
                 string measureText = Text.Length > 0 ? Text : "MeasureText";
                 proposedSize = new Size(int.MaxValue, int.MaxValue);
                 preferredSize = TextRenderer.MeasureText(g, measureText, MetroFonts.ComboBox(metroComboBoxSize, metroComboBoxWeight), proposedSize, TextFormatFlags.Left | TextFormatFlags.LeftAndRightPadding | TextFormatFlags.VerticalCenter);
-                preferredSize.Height += 4;
+                preferredSize.Height += (int)Math.Round(4 * MetroFonts.DpiScale);
             }
 
             return preferredSize;

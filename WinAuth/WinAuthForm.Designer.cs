@@ -273,7 +273,7 @@
 			this.optionsButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.optionsButton.BackColor = System.Drawing.SystemColors.ControlLight;
 			this.optionsButton.BackgroundImage = global::WinAuth.Properties.Resources.OptionsIcon;
-			this.optionsButton.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
+			this.optionsButton.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
 			this.optionsButton.Location = new System.Drawing.Point(352, 9);
 			this.optionsButton.Name = "optionsButton";
 			this.optionsButton.Size = new System.Drawing.Size(28, 23);
@@ -357,7 +357,7 @@
 			this.Controls.Add(this.authenticatorList);
 			this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
 			this.MaximizeBox = false;
-			this.MaximumSize = new System.Drawing.Size(1620, 1080);
+			this.MaximumSize = new System.Drawing.Size(3840, 2160);
 			this.MinimumSize = new System.Drawing.Size(300, 180);
 			this.Name = "WinAuthForm";
 			this.Resizable = false;

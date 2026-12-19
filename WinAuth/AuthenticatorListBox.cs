@@ -188,6 +188,17 @@ namespace WinAuth
 		private const int PIE_STARTANGLE = 270;
 		private const int PIE_SWEEPANGLE = 360;
 
+		private static int S(int px)
+		{
+			return (int)Math.Round(px * MetroFramework.MetroFonts.DpiScale);
+		}
+
+		protected override void OnHandleCreated(EventArgs e)
+		{
+			base.OnHandleCreated(e);
+			this.ItemHeight = S(64);
+		}
+
 		/// <summary>
 		/// Event handler for ItemRemoved
 		/// </summary>
@@ -290,7 +301,7 @@ namespace WinAuth
 		{
 			base.OnMouseWheel(e);
 
-			int y = (e.Delta * this.ItemHeight) + MARGIN_TOP;
+			int y = (e.Delta * this.ItemHeight) + S(MARGIN_TOP);
 			ScrollEventArgs sargs = new ScrollEventArgs(ScrollEventType.ThumbPosition, y, ScrollOrientation.VerticalScroll);
 			Scrolled(this, sargs);
 		}
@@ -440,7 +451,7 @@ namespace WinAuth
 					int y = (this.ItemHeight * index) - (this.ItemHeight * this.TopIndex);
 					bool hasvscroll = (this.Height < (this.Items.Count * this.ItemHeight));
 					if (item.Authenticator.AutoRefresh == false && item.DisplayUntil < DateTime.Now
-						&& new Rectangle(x + this.Width - (ICON_WIDTH + MARGIN_RIGHT) - (hasvscroll ? SystemInformation.VerticalScrollBarWidth : 0), y + MARGIN_TOP, ICON_WIDTH, ICON_HEIGHT).Contains(e.Location))
+						&& new Rectangle(x + this.Width - (S(ICON_WIDTH) + S(MARGIN_RIGHT)) - (hasvscroll ? SystemInformation.VerticalScrollBarWidth : 0), y + S(MARGIN_TOP), S(ICON_WIDTH), S(ICON_HEIGHT)).Contains(e.Location))
 					{
 						if (UnprotectAuthenticator(item) == DialogResult.Cancel)
 						{
@@ -728,7 +739,7 @@ namespace WinAuth
 				AuthenticatorListitem item = _renameTextbox.Tag as AuthenticatorListitem;
 				if (item != null)
 				{
-					int y = (this.ItemHeight * item.Index) - (this.TopIndex * this.ItemHeight) + MARGIN_TOP;
+					int y = (this.ItemHeight * item.Index) - (this.TopIndex * this.ItemHeight) + S(MARGIN_TOP);
 					if (RenameTextbox.Location.Y != y)
 					{
 						RenameTextbox.Location = new Point(RenameTextbox.Location.X, y);
@@ -916,7 +927,7 @@ namespace WinAuth
 					int y = (this.ItemHeight * index) - (this.TopIndex * this.ItemHeight);
 					bool hasvscroll = (this.Height < (this.Items.Count * this.ItemHeight));
 					if (item.Authenticator.AutoRefresh == false && item.DisplayUntil < DateTime.Now
-						&& new Rectangle(x + this.Width - (ICON_WIDTH + MARGIN_RIGHT) - (hasvscroll ? SystemInformation.VerticalScrollBarWidth : 0), y + MARGIN_TOP, ICON_WIDTH, ICON_HEIGHT).Contains(mouseLocation))
+						&& new Rectangle(x + this.Width - (S(ICON_WIDTH) + S(MARGIN_RIGHT)) - (hasvscroll ? SystemInformation.VerticalScrollBarWidth : 0), y + S(MARGIN_TOP), S(ICON_WIDTH), S(ICON_HEIGHT)).Contains(mouseLocation))
 					{
 						cursor = Cursors.Hand;
 					}
@@ -1119,7 +1130,13 @@ namespace WinAuth
 					subitem.Text = icon.Substring(1);
 					//subitem.Name = "iconMenuItem_" + iconindex++;
 					subitem.Tag = parentItem;
-					subitem.Image = new Bitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream("WinAuth.Resources." + iconfile));
+					using (var iconStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("WinAuth.Resources." + iconfile))
+					{
+						if (iconStream != null)
+						{
+							subitem.Image = new Bitmap(iconStream);
+						}
+					}
 					subitem.ImageAlign = ContentAlignment.MiddleLeft;
 					subitem.ImageScaling = ToolStripItemImageScaling.SizeToFit;
 					//subitem.Click += ContextMenu_Click;
@@ -1132,7 +1149,13 @@ namespace WinAuth
 					subitem.Text = icon;
 					subitem.Name = "iconMenuItem_" + iconindex++;
 					subitem.Tag = iconfile;
-					subitem.Image = new Bitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream("WinAuth.Resources." + iconfile));
+					using (var iconStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("WinAuth.Resources." + iconfile))
+					{
+						if (iconStream != null)
+						{
+							subitem.Image = new Bitmap(iconStream);
+						}
+					}
 					subitem.ImageAlign = ContentAlignment.MiddleLeft;
 					subitem.ImageScaling = ToolStripItemImageScaling.SizeToFit;
 					subitem.Click += ContextMenu_Click;
@@ -1593,8 +1616,8 @@ namespace WinAuth
 			}
 			else if (menuitem.Name == "renameMenuItem")
 			{
-				int y = (this.ItemHeight * item.Index) - (this.TopIndex * this.ItemHeight) + 8;
-				RenameTextbox.Location = new Point(64, y);
+				int y = (this.ItemHeight * item.Index) - (this.TopIndex * this.ItemHeight) + S(MARGIN_TOP);
+				RenameTextbox.Location = new Point(S(MARGIN_LEFT) + S(ICON_WIDTH) + S(ICON_MARGIN_RIGHT), y);
 				RenameTextbox.Text = auth.Name;
 				RenameTextbox.Tag = item;
 				RenameTextbox.Visible = true;
@@ -1634,12 +1657,13 @@ namespace WinAuth
 						ofd.AddExtension = true;
 						ofd.CheckFileExists = true;
 						ofd.DefaultExt = "png";
-						ofd.InitialDirectory = Directory.GetCurrentDirectory();
+						string bundledIconsDir = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "icons");
+						ofd.InitialDirectory = Directory.Exists(bundledIconsDir) ? bundledIconsDir : Directory.GetCurrentDirectory();
 						ofd.FileName = string.Empty;
-						ofd.Filter = "PNG Image Files (*.png)|*.png|GIF Image Files (*.gif)|*.gif|All Files (*.*)|*.*";
+						ofd.Filter = "图片文件 (*.png;*.jpg;*.jpeg;*.gif)|*.png;*.jpg;*.jpeg;*.gif|所有文件 (*.*)|*.*";
 						ofd.RestoreDirectory = true;
 						ofd.ShowReadOnly = false;
-						ofd.Title = strings.LoadIconImage + " (png or gif @ 48x48)";
+						ofd.Title = strings.LoadIconImage + " (PNG / JPG / GIF)";
 						DialogResult result = ofd.ShowDialog(this);
 						if (result != System.Windows.Forms.DialogResult.OK)
 						{
@@ -1647,22 +1671,27 @@ namespace WinAuth
 						}
 						try
 						{
-							// get the image and create an icon if not already the right size
+							// keep crisp high-DPI resolution up to 128x128 while preserving aspect ratio
 							using (Bitmap iconimage = (Bitmap)Image.FromFile(ofd.FileName))
 							{
-								if (iconimage.Width != ICON_WIDTH || iconimage.Height != ICON_HEIGHT)
+								const int maxIconSize = 128;
+								if (iconimage.Width > maxIconSize || iconimage.Height > maxIconSize)
 								{
-                  using (Bitmap scaled = new Bitmap(ICON_WIDTH, ICON_HEIGHT))
-                  {
-                    using (Graphics g = Graphics.FromImage(scaled))
-                    {
-                      g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
-                      g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                      g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
-                      g.DrawImage(iconimage, new Rectangle(0, 0, ICON_WIDTH, ICON_HEIGHT));
-                    }
-                    auth.Icon = scaled;
-                  }
+									double ratio = Math.Min((double)maxIconSize / iconimage.Width, (double)maxIconSize / iconimage.Height);
+									int targetW = Math.Max(1, (int)Math.Round(iconimage.Width * ratio));
+									int targetH = Math.Max(1, (int)Math.Round(iconimage.Height * ratio));
+									using (Bitmap scaled = new Bitmap(maxIconSize, maxIconSize, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+									{
+										using (Graphics g = Graphics.FromImage(scaled))
+										{
+											g.Clear(Color.Transparent);
+											g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+											g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+											g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+											g.DrawImage(iconimage, new Rectangle((maxIconSize - targetW) / 2, (maxIconSize - targetH) / 2, targetW, targetH));
+										}
+										auth.Icon = scaled;
+									}
 								}
 								else
 								{
@@ -1798,7 +1827,7 @@ namespace WinAuth
 		/// <returns>maximum possible width for label</returns>
 		protected int GetMaxAvailableLabelWidth(int totalWidth)
 		{
-			return totalWidth - MARGIN_LEFT - ICON_WIDTH - ICON_MARGIN_RIGHT - PIE_WIDTH - MARGIN_RIGHT;
+			return totalWidth - S(MARGIN_LEFT) - S(ICON_WIDTH) - S(ICON_MARGIN_RIGHT) - S(PIE_WIDTH) - S(MARGIN_RIGHT);
 		}
 
 		/// <summary>
@@ -1821,7 +1850,7 @@ namespace WinAuth
 							WinAuthAuthenticator auth = item.Authenticator;
 
 							SizeF labelsize = g.MeasureString(auth.Name, font);
-							item.AutoWidth = MARGIN_LEFT + ICON_WIDTH + ICON_MARGIN_RIGHT + (int)Math.Ceiling(labelsize.Width) + PIE_WIDTH + MARGIN_RIGHT;
+							item.AutoWidth = S(MARGIN_LEFT) + S(ICON_WIDTH) + S(ICON_MARGIN_RIGHT) + (int)Math.Ceiling(labelsize.Width) + S(PIE_WIDTH) + S(MARGIN_RIGHT);
 						}
 					}
 				}
@@ -1885,15 +1914,29 @@ namespace WinAuth
 				bool showCode = (auth.AutoRefresh == true || item.DisplayUntil > DateTime.Now);
 
 				e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+				e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+				e.Graphics.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+				e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
-				Rectangle rect = new Rectangle(e.Bounds.X + MARGIN_LEFT, e.Bounds.Y + MARGIN_TOP, ICON_WIDTH, ICON_HEIGHT);
+				int marginLeft = S(MARGIN_LEFT);
+				int marginTop = S(MARGIN_TOP);
+				int marginRight = S(MARGIN_RIGHT);
+				int iconW = S(ICON_WIDTH);
+				int iconH = S(ICON_HEIGHT);
+				int iconMarginRight = S(ICON_MARGIN_RIGHT);
+				int labelMarginBottom = S(LABEL_MARGIN_BOTTOM);
+				int pieW = S(PIE_WIDTH);
+				int pieH = S(PIE_HEIGHT);
+				int pieMargin = S(PIE_MARGIN);
+
+				Rectangle rect = new Rectangle(e.Bounds.X + marginLeft, e.Bounds.Y + marginTop, iconW, iconH);
 				if (cliprect.IntersectsWith(rect) == true)
 				{
 					using (var icon = auth.Icon)
 					{
 						if (icon != null)
 						{
-							e.Graphics.DrawImage(icon, new PointF(e.Bounds.X + MARGIN_LEFT, e.Bounds.Y + MARGIN_TOP));
+							e.Graphics.DrawImage(icon, rect);
 						}
 					}
 				}
@@ -1912,10 +1955,11 @@ namespace WinAuth
 						}
 						label = newlabel.ToString();
 					}
-					rect = new Rectangle(e.Bounds.X + 64, e.Bounds.Y + MARGIN_TOP, (int)labelsize.Height, (int)labelsize.Width);
+					int textX = e.Bounds.X + marginLeft + iconW + iconMarginRight;
+					rect = new Rectangle(textX, e.Bounds.Y + marginTop, (int)Math.Ceiling(labelsize.Width), (int)Math.Ceiling(labelsize.Height));
 					if (cliprect.IntersectsWith(rect) == true)
 					{
-						e.Graphics.DrawString(label, font, brush, new RectangleF(e.Bounds.X + MARGIN_LEFT + ICON_WIDTH + ICON_MARGIN_RIGHT, e.Bounds.Y + MARGIN_TOP, labelMaxWidth, labelsize.Height));
+						e.Graphics.DrawString(label, font, brush, new RectangleF(textX, e.Bounds.Y + marginTop, labelMaxWidth, labelsize.Height));
 					}
 
 					string code;
@@ -1960,15 +2004,15 @@ namespace WinAuth
 						code = "- - - - - -";
 					}
 					SizeF codesize = e.Graphics.MeasureString(code, e.Font);
-					rect = new Rectangle(e.Bounds.X + MARGIN_LEFT + ICON_WIDTH + ICON_MARGIN_RIGHT, e.Bounds.Y + MARGIN_TOP + (int)labelsize.Height + LABEL_MARGIN_BOTTOM, (int)codesize.Width, (int)codesize.Height);
+					rect = new Rectangle(textX, e.Bounds.Y + marginTop + (int)labelsize.Height + labelMarginBottom, (int)codesize.Width, (int)codesize.Height);
 					if (cliprect.IntersectsWith(rect) == true)
 					{
-						e.Graphics.DrawString(code, e.Font, brush, new PointF(e.Bounds.X + MARGIN_LEFT + ICON_WIDTH + ICON_MARGIN_RIGHT, e.Bounds.Y + MARGIN_TOP + labelsize.Height + LABEL_MARGIN_BOTTOM));
+						e.Graphics.DrawString(code, e.Font, brush, new PointF(textX, e.Bounds.Y + marginTop + labelsize.Height + labelMarginBottom));
 					}
 				}
 
 				// draw the refresh image or pie
-				rect = new Rectangle(e.Bounds.X + e.Bounds.Width - (MARGIN_RIGHT + ICON_WIDTH), e.Bounds.Y + MARGIN_TOP, ICON_WIDTH, ICON_HEIGHT);
+				rect = new Rectangle(e.Bounds.X + e.Bounds.Width - (marginRight + iconW), e.Bounds.Y + marginTop, iconW, iconH);
 				if (cliprect.IntersectsWith(rect) == true)
 				{
 					if (auth.AutoRefresh == true)
@@ -1980,8 +2024,8 @@ namespace WinAuth
                 //int y = (this.TopIndex * this.ItemHeight) + e.Bounds.y
                 //int tillUpdate = ((int)((auth.AuthenticatorData.ServerTime % 30000) / 1000L) + 1) * 12;
                 int tillUpdate = (int)Math.Round((decimal)((auth.AuthenticatorData.ServerTime % ((long)auth.AuthenticatorData.Period * 1000L)) / 1000L) * (360M / (decimal)auth.AuthenticatorData.Period));
-								e.Graphics.DrawPie(piepen, e.Bounds.X + e.Bounds.Width - (MARGIN_RIGHT + ICON_WIDTH), e.Bounds.Y + MARGIN_TOP + PIE_MARGIN, PIE_WIDTH, PIE_HEIGHT, PIE_STARTANGLE, PIE_SWEEPANGLE);
-								e.Graphics.FillPie(piebrush, e.Bounds.X + e.Bounds.Width - (MARGIN_RIGHT + ICON_WIDTH), e.Bounds.Y + MARGIN_TOP + PIE_MARGIN, PIE_WIDTH, PIE_HEIGHT, PIE_STARTANGLE, tillUpdate);
+								e.Graphics.DrawPie(piepen, e.Bounds.X + e.Bounds.Width - (marginRight + iconW), e.Bounds.Y + marginTop + pieMargin, pieW, pieH, PIE_STARTANGLE, PIE_SWEEPANGLE);
+								e.Graphics.FillPie(piebrush, e.Bounds.X + e.Bounds.Width - (marginRight + iconW), e.Bounds.Y + marginTop + pieMargin, pieW, pieH, PIE_STARTANGLE, tillUpdate);
 							}
 						}
 					}
@@ -1994,8 +2038,8 @@ namespace WinAuth
 								using (var piepen = new Pen(SystemColors.ActiveCaption))
 								{
 									int tillUpdate = (int)((item.DisplayUntil.Subtract(DateTime.Now).TotalSeconds * (double)360) / item.DisplayUntil.Subtract(item.LastUpdate).TotalSeconds);
-									e.Graphics.DrawPie(piepen, e.Bounds.X + e.Bounds.Width - (MARGIN_RIGHT + ICON_WIDTH), e.Bounds.Y + MARGIN_TOP + PIE_MARGIN, PIE_WIDTH, PIE_HEIGHT, PIE_STARTANGLE, PIE_SWEEPANGLE);
-									e.Graphics.FillPie(piebrush, e.Bounds.X + e.Bounds.Width - (MARGIN_RIGHT + ICON_WIDTH), e.Bounds.Y + MARGIN_TOP + PIE_MARGIN, PIE_WIDTH, PIE_HEIGHT, PIE_STARTANGLE, tillUpdate);
+									e.Graphics.DrawPie(piepen, e.Bounds.X + e.Bounds.Width - (marginRight + iconW), e.Bounds.Y + marginTop + pieMargin, pieW, pieH, PIE_STARTANGLE, PIE_SWEEPANGLE);
+									e.Graphics.FillPie(piebrush, e.Bounds.X + e.Bounds.Width - (marginRight + iconW), e.Bounds.Y + marginTop + pieMargin, pieW, pieH, PIE_STARTANGLE, tillUpdate);
 								}
 							}
 						}

@@ -85,7 +85,7 @@ namespace WinAuth
 			var controls = GetControls(this);
 
 			string formname = "_" + this.Name + "_";
-			string text = WinAuthMain.StringResources.GetString(formname, System.Threading.Thread.CurrentThread.CurrentCulture);
+			string text = WinAuthMain.StringResources.GetString(formname, System.Threading.Thread.CurrentThread.CurrentUICulture);
 			if (text != null)
 			{
 				this.Text = text;
@@ -93,7 +93,7 @@ namespace WinAuth
 			foreach (Control c in controls)
 			{
 				string controlname = formname + c.Name + "_";
-				text = WinAuthMain.StringResources.GetString(controlname, System.Threading.Thread.CurrentThread.CurrentCulture);
+				text = WinAuthMain.StringResources.GetString(controlname, System.Threading.Thread.CurrentThread.CurrentUICulture);
 				if (text != null)
 				{
 					if (c is MetroFramework.Controls.MetroTextBox)

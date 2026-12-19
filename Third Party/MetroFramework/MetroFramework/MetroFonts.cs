@@ -177,8 +177,27 @@ namespace MetroFramework
 
         private static IMetroFontResolver FontResolver;
 
+        private static float _dpiScale = 1.0f;
+
+        public static float DpiScale
+        {
+            get { return _dpiScale; }
+        }
+
         static MetroFonts()
         {
+            try
+            {
+                using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
+                {
+                    _dpiScale = Math.Max(1.0f, g.DpiX / 96.0f);
+                }
+            }
+            catch (Exception)
+            {
+                _dpiScale = 1.0f;
+            }
+
             try
             {
                 Type t = Type.GetType(AssemblyRef.MetroFrameworkFontResolver);
@@ -204,17 +223,17 @@ namespace MetroFramework
 
         public static Font DefaultLight(float size)
         {
-            return FontResolver.ResolveFont("Segoe UI Light", size, FontStyle.Regular, GraphicsUnit.Pixel);
+            return FontResolver.ResolveFont("Segoe UI Light", size * _dpiScale, FontStyle.Regular, GraphicsUnit.Pixel);
         }
 
         public static Font Default(float size)
         {
-            return FontResolver.ResolveFont("Segoe UI", size, FontStyle.Regular, GraphicsUnit.Pixel);
+            return FontResolver.ResolveFont("Segoe UI", size * _dpiScale, FontStyle.Regular, GraphicsUnit.Pixel);
         }
 
         public static Font DefaultBold(float size)
         {
-            return FontResolver.ResolveFont("Segoe UI", size, FontStyle.Bold, GraphicsUnit.Pixel);
+            return FontResolver.ResolveFont("Segoe UI", size * _dpiScale, FontStyle.Bold, GraphicsUnit.Pixel);
         }
 
         public static Font Title

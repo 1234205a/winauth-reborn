@@ -122,29 +122,216 @@ namespace WinAuth
 #region Form Events
 
 		/// <summary>
+		/// Check whether current UI culture is Chinese
+		/// </summary>
+		private static bool IsChineseUi()
+		{
+			return System.Threading.Thread.CurrentThread.CurrentUICulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+		}
+
+		/// <summary>
+		/// Return localized text (Simplified Chinese or English fallback)
+		/// </summary>
+		private static string T(string zh, string en)
+		{
+			return IsChineseUi() ? zh : en;
+		}
+
+		/// <summary>
+		/// Scale logical pixel value by system DPI
+		/// </summary>
+		private static int S(int px)
+		{
+			return (int)Math.Round(px * MetroFramework.MetroFonts.DpiScale);
+		}
+
+		/// <summary>
+		/// Dynamically lay out controls to avoid truncation and overlap under High-DPI and Chinese text
+		/// </summary>
+		private void LayoutControlsForDpi()
+		{
+			int gap = S(6);
+			int pad = S(16);
+
+			// 1. Bottom button bar layout (first, so tabs height can fit above it)
+			int btnH = S(28);
+			int btnY = this.ClientSize.Height - btnH - S(16);
+			int rightX = this.ClientSize.Width - pad;
+
+			this.cancelButton.Size = new Size(S(80), btnH);
+			this.cancelButton.Location = new Point(rightX - this.cancelButton.Width, btnY);
+			this.closeButton.Size = new Size(S(80), btnH);
+			this.closeButton.Location = this.cancelButton.Location;
+
+			int leftX = pad;
+			this.refreshButton.Size = new Size(btnH, btnH);
+			this.refreshButton.Location = new Point(leftX, btnY);
+			leftX = this.refreshButton.Right + gap;
+
+			this.logoutButton.Size = new Size(S(84), btnH);
+			this.logoutButton.Location = new Point(leftX, btnY);
+			leftX = this.logoutButton.Right + S(12);
+
+			this.confirmAllButton.Size = new Size(S(84), btnH);
+			this.confirmAllButton.Location = new Point(leftX, btnY);
+			leftX = this.confirmAllButton.Right + gap;
+
+			this.cancelAllButton.Size = new Size(S(84), btnH);
+			this.cancelAllButton.Location = new Point(leftX, btnY);
+
+			// 2. Explicit tabs bounds above bottom button bar
+			int tabsTop = S(62);
+			this.tabs.Location = new Point(pad, tabsTop);
+			this.tabs.Size = new Size(Math.Max(S(320), this.ClientSize.Width - pad * 2), Math.Max(S(200), btnY - tabsTop - S(12)));
+
+			// Disable outer scrollbar on tradesTab so pollPanel is never clipped
+			this.tradesTab.AutoScroll = false;
+			this.tradesTab.HorizontalScrollbar = false;
+			this.tradesTab.VerticalScrollbar = false;
+
+			// 3. Login tab alignment
+			int labelW = S(84);
+			this.usernameLabel.Location = new Point(S(14), S(40));
+			this.usernameLabel.Size = new Size(labelW, S(24));
+			this.passwordLabel.Location = new Point(S(14), S(74));
+			this.passwordLabel.Size = new Size(labelW, S(24));
+
+			int fieldX = this.usernameLabel.Right + gap;
+			int fieldW = Math.Max(S(190), Math.Min(S(280), this.loginTab.ClientSize.Width - fieldX - S(24)));
+			this.usernameField.Location = new Point(fieldX, S(38));
+			this.usernameField.Size = new Size(fieldW, S(26));
+			this.passwordField.Location = new Point(fieldX, S(72));
+			this.passwordField.Size = new Size(fieldW, S(26));
+
+			this.rememberBox.Location = new Point(fieldX, S(108));
+			this.rememberBox.Size = this.rememberBox.GetPreferredSize(Size.Empty);
+			this.loginButton.Location = new Point(fieldX, S(138));
+			this.loginButton.Size = new Size(S(110), S(28));
+
+			// 4. Trades tab internal layout: tradesContainer + optional browserContainer + pollPanel
+			int tabW = Math.Max(S(300), this.tradesTab.ClientSize.Width);
+			int tabH = Math.Max(S(160), this.tradesTab.ClientSize.Height);
+			int pollH = S(40);
+			int innerPad = S(4);
+
+			this.pollPanel.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+			this.pollPanel.Location = new Point(innerPad, tabH - pollH - innerPad);
+			this.pollPanel.Size = new Size(tabW - innerPad * 2, pollH);
+
+			if (this.browserContainer.Height == 0)
+			{
+				this.tradesContainer.Location = new Point(innerPad, innerPad);
+				this.tradesContainer.Size = new Size(tabW - innerPad * 2, Math.Max(S(80), this.pollPanel.Top - innerPad * 2));
+			}
+			else
+			{
+				int browserH = Math.Max(S(96), Math.Min(m_browserHeight > 0 ? m_browserHeight : S(140), (this.pollPanel.Top - innerPad * 3) / 2));
+				this.browserContainer.Location = new Point(innerPad, this.pollPanel.Top - browserH - innerPad);
+				this.browserContainer.Size = new Size(tabW - innerPad * 2, browserH);
+				this.tradesContainer.Location = new Point(innerPad, innerPad);
+				this.tradesContainer.Size = new Size(tabW - innerPad * 2, Math.Max(S(60), this.browserContainer.Top - innerPad * 2));
+			}
+
+			// 5. Poll panel horizontal layout ("每隔 [5] 分钟 [显示通知 ▾]")
+			this.pollAction.DropDownStyle = ComboBoxStyle.DropDownList;
+			int pollCenterY = pollH / 2;
+
+			Size cbSize = this.pollCheckbox.GetPreferredSize(Size.Empty);
+			this.pollCheckbox.AutoSize = false;
+			this.pollCheckbox.Size = new Size(cbSize.Width + S(4), Math.Max(cbSize.Height, S(24)));
+			this.pollCheckbox.Location = new Point(S(2), pollCenterY - this.pollCheckbox.Height / 2);
+
+			this.pollNumeric.Size = new Size(S(56), this.pollNumeric.PreferredHeight);
+			this.pollNumeric.Location = new Point(this.pollCheckbox.Right + gap, pollCenterY - this.pollNumeric.Height / 2);
+
+			Size minLblSize = this.pollMinuesLabel.GetPreferredSize(Size.Empty);
+			this.pollMinuesLabel.AutoSize = false;
+			this.pollMinuesLabel.Size = new Size(minLblSize.Width + S(4), Math.Max(minLblSize.Height, S(22)));
+			this.pollMinuesLabel.Location = new Point(this.pollNumeric.Right + gap, pollCenterY - this.pollMinuesLabel.Height / 2);
+
+			int actionX = this.pollMinuesLabel.Right + gap;
+			int actionW = Math.Max(S(110), this.pollPanel.ClientSize.Width - actionX - S(4));
+			int actionH = Math.Max(S(26), this.pollAction.GetPreferredSize(Size.Empty).Height);
+			this.pollAction.Size = new Size(actionW, Math.Min(pollH - S(4), actionH));
+			this.pollAction.Location = new Point(actionX, pollCenterY - this.pollAction.Height / 2);
+
+			// 6. Trade confirmation card template sizing
+			int cardH = Math.Max(this.tradePanelMaster.Height, S(82));
+			this.tradePanelMaster.Size = new Size(Math.Max(S(380), this.tradesContainer.ClientSize.Width), cardH);
+			this.tradeImage.Size = new Size(S(40), S(40));
+			this.tradeImage.Location = new Point(S(6), (cardH - S(40)) / 2);
+			this.tradeImage.SizeMode = PictureBoxSizeMode.Zoom;
+
+			int tradeBtnW = S(74);
+			int tradeBtnH = S(24);
+			int tradeBtnX = this.tradePanelMaster.ClientSize.Width - tradeBtnW - S(10);
+			this.tradeAccept.Size = new Size(tradeBtnW, tradeBtnH);
+			this.tradeAccept.Location = new Point(tradeBtnX, S(12));
+			this.tradeReject.Size = new Size(tradeBtnW, tradeBtnH);
+			this.tradeReject.Location = new Point(tradeBtnX, S(42));
+
+			this.tradeStatus.Size = new Size(S(96), S(24));
+			this.tradeStatus.Location = new Point(this.tradePanelMaster.ClientSize.Width - S(96) - S(10), (cardH - S(24)) / 2);
+			this.tradeStatus.TextAlign = ContentAlignment.MiddleRight;
+
+			int labelX = this.tradeImage.Right + S(10);
+			int labelWCard = Math.Max(S(120), tradeBtnX - labelX - S(10));
+			this.tradeLabel.Location = new Point(labelX, S(8));
+			this.tradeLabel.Size = new Size(labelWCard, cardH - S(16));
+
+			this.tradeSep.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+			this.tradeSep.Location = new Point(0, cardH - 1);
+			this.tradeSep.Size = new Size(this.tradePanelMaster.ClientSize.Width, 1);
+
+			// Keep tradesEmptyLabel readable
+			this.tradesEmptyLabel.Location = new Point(S(6), S(10));
+			this.tradesEmptyLabel.Size = new Size(Math.Max(S(240), this.tradesContainer.ClientSize.Width - S(12)), S(28));
+		}
+
+		/// <summary>
 		/// Load the form
 		/// </summary>
 		/// <param name="sender"></param>
 		/// <param name="e"></param>
 		private void ShowSteamTradesForm_Load(object sender, EventArgs e)
 		{
+			float dpiScale = MetroFramework.MetroFonts.DpiScale;
+			if (dpiScale > 1.0f)
+			{
+				this.tabs.ItemSize = new Size(S(120), S(24));
+			}
+			this.tradeImage.SizeMode = PictureBoxSizeMode.Zoom;
+			this.captchaBox.SizeMode = PictureBoxSizeMode.Zoom;
+
+			// Ensure comfortable initial size for Chinese labels & controls
+			int minFormW = S(540);
+			int minFormH = S(540);
+			if (this.Width < minFormW)
+			{
+				this.Width = minFormW;
+			}
+			if (this.Height < minFormH)
+			{
+				this.Height = minFormH;
+			}
 			this.MinimumSize = this.Size;
 
-			m_browserHeight = browserContainer.Height;
+			m_browserHeight = S(142);
 			browserContainer.Height = 0;
-			tradesContainer.Height += m_browserHeight;
 
 			this.pollAction.Items.Clear();
 
 			BindingList<object> items = new BindingList<object>();
-			items.Add(new PollerActionItem { Text = "Show Notification", Value = SteamClient.PollerAction.Notify });
-			items.Add(new PollerActionItem { Text = "Auto-Confirm", Value = SteamClient.PollerAction.AutoConfirm });
-			items.Add(new PollerActionItem { Text = "Auto-Confirm (silently)", Value = SteamClient.PollerAction.SilentAutoConfirm });
+			items.Add(new PollerActionItem { Text = T("显示通知", "Show Notification"), Value = SteamClient.PollerAction.Notify });
+			items.Add(new PollerActionItem { Text = T("自动确认", "Auto-Confirm"), Value = SteamClient.PollerAction.AutoConfirm });
+			items.Add(new PollerActionItem { Text = T("静默自动确认", "Auto-Confirm (silently)"), Value = SteamClient.PollerAction.SilentAutoConfirm });
 
 			this.pollAction.DataSource = items;
 			this.pollAction.DisplayMember = "Text";
-			//this.pollAction.ValueMember = "Value";
 			this.pollAction.SelectedIndex = 0;
+
+			LayoutControlsForDpi();
+			this.Resize += delegate { LayoutControlsForDpi(); };
 
 			m_tabPages.Clear();
 			for (var i = 0; i < tabs.TabPages.Count; i++)
@@ -217,7 +404,7 @@ namespace WinAuth
 		{
 			if (captchacodeField.Text.Trim().Length == 0)
 			{
-				WinAuthForm.ErrorDialog(this, "Please enter the characters in the image", null, MessageBoxButtons.OK);
+				WinAuthForm.ErrorDialog(this, T("请输入图片中的字符", "Please enter the characters in the image"), null, MessageBoxButtons.OK);
 				return;
 			}
 
@@ -233,7 +420,7 @@ namespace WinAuth
 		{
 			if (usernameField.Text.Trim().Length == 0 || passwordField.Text.Trim().Length == 0)
 			{
-				WinAuthForm.ErrorDialog(this, "Please enter your username and password", null, MessageBoxButtons.OK);
+				WinAuthForm.ErrorDialog(this, T("请输入 Steam 用户名和密码", "Please enter your username and password"), null, MessageBoxButtons.OK);
 				return;
 			}
 
@@ -308,9 +495,9 @@ namespace WinAuth
 			TheArtOfDev.HtmlRenderer.WinForms.HtmlPanel browser;
 			if (m_browserHeight != 0)
 			{
-				tradesContainer.Height -= m_browserHeight;
 				browserContainer.Height = m_browserHeight;
 				m_browserHeight = 0;
+				LayoutControlsForDpi();
 
 				browser = new TheArtOfDev.HtmlRenderer.WinForms.HtmlPanel();
 				browser.Dock = DockStyle.Fill;
@@ -448,13 +635,14 @@ namespace WinAuth
 		{
 			if (cancelComfirmAll != null)
 			{
-				confirmAllButton.Text = "Stopping";
+				confirmAllButton.Text = T("正在停止...", "Stopping");
 				cancelComfirmAll.Cancel();
 				return;
 			}
 
-			if (WinAuthForm.ConfirmDialog(this, "This will CONFIRM all your current trade confirmations." + Environment.NewLine + Environment.NewLine +
-				"Are you sure you want to continue?",
+			if (WinAuthForm.ConfirmDialog(this, T("这将【确认】当前所有待处理的交易确认。" + Environment.NewLine + Environment.NewLine + "确定要继续吗？",
+				"This will CONFIRM all your current trade confirmations." + Environment.NewLine + Environment.NewLine +
+				"Are you sure you want to continue?"),
 				MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
 			{
 				return;
@@ -469,7 +657,7 @@ namespace WinAuth
 				Application.DoEvents();
 
 				confirmAllButton.Tag = confirmAllButton.Text;
-				confirmAllButton.Text = "Stop";
+				confirmAllButton.Text = T("停止", "Stop");
 				cancelAllButton.Enabled = false;
 				closeButton.Enabled = false;
 
@@ -585,13 +773,14 @@ namespace WinAuth
 		{
 			if (cancelCancelAll != null)
 			{
-				cancelAllButton.Text = "Stopping";
+				cancelAllButton.Text = T("正在停止...", "Stopping");
 				cancelCancelAll.Cancel();
 				return;
 			}
 
-			if (WinAuthForm.ConfirmDialog(this, "This will CANCEL all your current trade confirmations." + Environment.NewLine + Environment.NewLine +
-				"Are you sure you want to continue?",
+			if (WinAuthForm.ConfirmDialog(this, T("这将【取消】当前所有待处理的交易确认。" + Environment.NewLine + Environment.NewLine + "确定要继续吗？",
+				"This will CANCEL all your current trade confirmations." + Environment.NewLine + Environment.NewLine +
+				"Are you sure you want to continue?"),
 				MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
 			{
 				return;
@@ -606,7 +795,7 @@ namespace WinAuth
 				Application.DoEvents();
 
 				cancelAllButton.Tag = cancelAllButton.Text;
-				cancelAllButton.Text = "Stop";
+				cancelAllButton.Text = T("停止", "Stop");
 				confirmAllButton.Enabled = false;
 				closeButton.Enabled = false;
 
@@ -727,10 +916,11 @@ namespace WinAuth
 				&& ((SteamClient.PollerAction)pollAction.SelectedValue == SteamClient.PollerAction.AutoConfirm || (SteamClient.PollerAction)pollAction.SelectedValue == SteamClient.PollerAction.SilentAutoConfirm)
 				&& AutoWarned == false)
 			{
-				if (WinAuthForm.ConfirmDialog(this, "WARNING: Using auto-confirm will automatically confirm all new Confirmations on your "
+				if (WinAuthForm.ConfirmDialog(this, T("警告：启用自动确认后，将自动批准账号下所有新的交易/市场确认。除非您明确知道风险，否则请勿开启。" + Environment.NewLine + Environment.NewLine + "这可能会导致库存物品被自动移出。" + Environment.NewLine + Environment.NewLine + "确定要继续吗？",
+					"WARNING: Using auto-confirm will automatically confirm all new Confirmations on your "
 					+ "account. Do not use this unless you want to ignore trade confirmations." + Environment.NewLine + Environment.NewLine
 					+ "This WILL remove items from your inventory." + Environment.NewLine + Environment.NewLine
-					+ "Are you sure you want to continue?", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+					+ "Are you sure you want to continue?"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
 				{
 					pollAction.SelectedIndex = 0;
 				}
@@ -790,18 +980,23 @@ namespace WinAuth
 						{
 							if (steam.Error == "Incorrect Login")
 							{
-								WinAuthForm.ErrorDialog(this, "Invalid username or password", null, MessageBoxButtons.OK);
+								WinAuthForm.ErrorDialog(this, T("用户名或密码错误", "Invalid username or password"), null, MessageBoxButtons.OK);
 								return;
 							}
 							if (steam.Requires2FA == true)
 							{
-								WinAuthForm.ErrorDialog(this, "Invalid authenticator code: are you sure this is the current authenticator for your account?", null, MessageBoxButtons.OK);
+								WinAuthForm.ErrorDialog(this, T("令牌动态码无效：请确认此令牌属于该 Steam 账号且系统时间准确", "Invalid authenticator code: are you sure this is the current authenticator for your account?"), null, MessageBoxButtons.OK);
+								return;
+							}
+							if (steam.RequiresEmailAuth == true)
+							{
+								WinAuthForm.ErrorDialog(this, (string.IsNullOrEmpty(steam.Error) == false ? steam.Error : T("该账号未绑定此手机令牌，Steam 要求邮箱验证码", "This account does not have this authenticator linked; Steam requested an email code.")), null, MessageBoxButtons.OK);
 								return;
 							}
 
 							if (steam.RequiresCaptcha == true)
 							{
-								WinAuthForm.ErrorDialog(this, (string.IsNullOrEmpty(steam.Error) == false ? steam.Error : "Please enter the captcha"), null, MessageBoxButtons.OK);
+								WinAuthForm.ErrorDialog(this, (string.IsNullOrEmpty(steam.Error) == false ? steam.Error : T("请输入验证码", "Please enter the captcha")), null, MessageBoxButtons.OK);
 
 								using (var web = new WebClient())
 								{
@@ -857,7 +1052,7 @@ namespace WinAuth
 					catch (SteamClient.UnauthorisedSteamRequestException)
 					{
 						// Family view is probably on
-						WinAuthForm.ErrorDialog(this, "You are not allowed to view confirmations. Have you enabled 'community-generated content' in Family View?", null, MessageBoxButtons.OK);
+						WinAuthForm.ErrorDialog(this, T("无权查看交易确认。请在 Steam 家庭监护中启用“社区生成内容”。", "You are not allowed to view confirmations. Have you enabled 'community-generated content' in Family View?"), null, MessageBoxButtons.OK);
 						return;
 					}
 					catch (SteamClient.InvalidSteamRequestException)
@@ -865,7 +1060,11 @@ namespace WinAuth
 						// likely a bad session so try a refresh first
 						try
 						{
-							steam.Refresh();
+							if (steam.Refresh() == true && string.IsNullOrEmpty(AuthenticatorData.SessionData) == false)
+							{
+								AuthenticatorData.SessionData = steam.Session.ToString();
+								this.Authenticator.MarkChanged();
+							}
 							m_trades = steam.GetConfirmations();
 						}
 						catch (Exception)
@@ -899,28 +1098,34 @@ namespace WinAuth
 						Panel tradePanel = Clone(this.tradePanelMaster, "_" + trade.Id) as Panel;
 						tradePanel.SuspendLayout();
 
-						using (WebClient wc = new WebClient())
+						if (string.IsNullOrEmpty(trade.Image) == false)
 						{
-						    byte[] imageData = null;
-
-                            try
-						    {
-						        imageData = wc.DownloadData(trade.Image);
-                            }
-						    catch (WebException ex)
-						    {
-						        // ignore error 404 for missing images
-                                if (((HttpWebResponse)ex.Response).StatusCode != HttpStatusCode.NotFound)
-                                {
-                                    throw;
-                                }
-                            }
-							if (imageData != null && imageData.Length != 0)
+							using (WebClient wc = new WebClient())
 							{
-								using (MemoryStream ms = new MemoryStream(imageData))
+								byte[] imageData = null;
+
+								try
 								{
-									PictureBox imageBox = FindControl<PictureBox>(tradePanel, "tradeImage");
-									imageBox.Image = Image.FromStream(ms);
+									imageData = wc.DownloadData(trade.Image);
+								}
+								catch (Exception)
+								{
+									// ignore missing/failed thumbnail images
+								}
+								if (imageData != null && imageData.Length != 0)
+								{
+									try
+									{
+										using (MemoryStream ms = new MemoryStream(imageData))
+										{
+											PictureBox imageBox = FindControl<PictureBox>(tradePanel, "tradeImage");
+											imageBox.SizeMode = PictureBoxSizeMode.Zoom;
+											imageBox.Image = Image.FromStream(ms);
+										}
+									}
+									catch (Exception)
+									{
+									}
 								}
 							}
 						}
@@ -987,16 +1192,18 @@ namespace WinAuth
 						}
 
 						this.pollPanel.Visible = true;
-						this.confirmAllButton.Visible = true;
-						this.cancelAllButton.Visible = true;
+						this.confirmAllButton.Visible = (m_trades.Count != 0);
+						this.cancelAllButton.Visible = (m_trades.Count != 0);
 					}
+
+					LayoutControlsForDpi();
 
 					break;
 				}
 				catch (SteamClient.InvalidSteamRequestException iere)
 				{
 					Cursor.Current = cursor;
-					if (WinAuthForm.ErrorDialog(this, "An error occurred while loading trades", iere, MessageBoxButtons.RetryCancel) != System.Windows.Forms.DialogResult.Retry)
+					if (WinAuthForm.ErrorDialog(this, T("加载交易确认时出错", "An error occurred while loading trades"), iere, MessageBoxButtons.RetryCancel) != System.Windows.Forms.DialogResult.Retry)
 					{
 						break;
 					}
@@ -1024,7 +1231,7 @@ namespace WinAuth
 				var trade = m_trades.Where(t => t.Id == tradeId).FirstOrDefault();
 				if (trade == null)
 				{
-					throw new ApplicationException("Invalid trade");
+					throw new ApplicationException(T("无效的交易确认项", "Invalid trade"));
 				}
 
 #if NETFX_4
@@ -1038,7 +1245,7 @@ namespace WinAuth
 #endif
 				if (result == false)
 				{
-					throw new ApplicationException("Trade cannot be confirmed");
+					throw new ApplicationException(T("无法确认该交易", "Trade cannot be confirmed"));
 				}
 
 				m_trades.Remove(trade);
@@ -1048,14 +1255,14 @@ namespace WinAuth
 				button = FindControl<MetroButton>(tabs.SelectedTab, "tradeReject_" + trade.Id);
 				button.Visible = false;
 				MetroLabel status = FindControl<MetroLabel>(tabs.SelectedTab, "tradeStatus_" + trade.Id);
-				status.Text = "Confirmed";
+				status.Text = T("已确认", "Confirmed");
 				status.Visible = true;
 
 				return true;
 			}
 			catch (InvalidTradesResponseException ex)
 			{
-				WinAuthForm.ErrorDialog(this, "Error trying to accept trade", ex, MessageBoxButtons.OK);
+				WinAuthForm.ErrorDialog(this, T("接受交易确认时出错", "Error trying to accept trade"), ex, MessageBoxButtons.OK);
 				return false;
 			}
 			catch (ApplicationException ex)
@@ -1081,7 +1288,7 @@ namespace WinAuth
 				var trade = m_trades.Where(t => t.Id == tradeId).FirstOrDefault();
 				if (trade == null)
 				{
-					throw new ApplicationException("Invalid trade");
+					throw new ApplicationException(T("无效的交易确认项", "Invalid trade"));
 				}
 
 #if NETFX_4
@@ -1095,7 +1302,7 @@ namespace WinAuth
 #endif
 				if (result == false)
 				{
-					throw new ApplicationException("Trade cannot be cancelled");
+					throw new ApplicationException(T("无法取消该交易", "Trade cannot be cancelled"));
 				}
 
 				m_trades.Remove(trade);
@@ -1105,14 +1312,14 @@ namespace WinAuth
 				button = FindControl<MetroButton>(tabs.SelectedTab, "tradeReject_" + trade.Id);
 				button.Visible = false;
 				MetroLabel status = FindControl<MetroLabel>(tabs.SelectedTab, "tradeStatus_" + trade.Id);
-				status.Text = "Cancelled";
+				status.Text = T("已取消", "Cancelled");
 				status.Visible = true;
 
 				return true;
 			}
 			catch (InvalidTradesResponseException ex)
 			{
-				WinAuthForm.ErrorDialog(this, "Error trying to reject trade", ex, MessageBoxButtons.OK);
+				WinAuthForm.ErrorDialog(this, T("取消交易确认时出错", "Error trying to reject trade"), ex, MessageBoxButtons.OK);
 				return false;
 			}
 			catch (ApplicationException ex)
@@ -1233,6 +1440,7 @@ namespace WinAuth
 			}
 
 			tabs.SelectedTab = tabs.TabPages[name];
+			LayoutControlsForDpi();
 			if (name == "loginTab")
 			{
 				// oddity with MetroFrame controls in have to set focus away and back to field to make it stick

@@ -41,8 +41,8 @@ using System.Security;
 
 [assembly:AllowPartiallyTrustedCallers]
 
-[assembly: InternalsVisibleTo(MetroFramework.AssemblyRef.MetroFrameworkDesignIVT)]
-[assembly: InternalsVisibleTo(MetroFramework.AssemblyRef.MetroFrameworkFontsIVT)]
+[assembly: InternalsVisibleTo("MetroFramework.Design")]
+[assembly: InternalsVisibleTo("MetroFramework.Fonts")]
 
 internal static class MetroFrameworkAssembly
 {

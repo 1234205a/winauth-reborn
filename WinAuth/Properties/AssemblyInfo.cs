@@ -6,12 +6,12 @@ using System.Resources;
 // General Information about an assembly is controlled through the following 
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("WinAuth")]
-[assembly: AssemblyDescription("WinAuth - The Windows Authenticator")]
+[assembly: AssemblyTitle("WinAuth Reborn")]
+[assembly: AssemblyDescription("WinAuth Reborn - Windows Authenticator with modern Steam Confirmations, High-DPI and Simplified Chinese support")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("")]
-[assembly: AssemblyProduct("WinAuth")]
-[assembly: AssemblyCopyright("Copyright © 2016. Colin Mackie. All rights reserved.")]
+[assembly: AssemblyProduct("WinAuth Reborn")]
+[assembly: AssemblyCopyright("Copyright © 2016 Colin Mackie; 2026 WinAuth Reborn contributors (GPL-3.0).")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
@@ -33,6 +33,6 @@ using System.Resources;
 // You can specify all the values or you can default the Build and Revision Numbers 
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("3.6.2.31")]
-[assembly: AssemblyFileVersion("3.6.2.31")]
+[assembly: AssemblyVersion("3.7.0.0")]
+[assembly: AssemblyFileVersion("3.7.0.0")]
 [assembly: NeutralResourcesLanguageAttribute("")]

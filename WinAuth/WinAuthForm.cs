@@ -1504,15 +1504,16 @@ namespace WinAuth
 		/// </summary>
 		private void setAutoSize()
 		{
+			int minWidth = (int)Math.Round(420 * MetroFramework.MetroFonts.DpiScale);
 			if (Config.AutoSize == true)
 			{
 				if (this.Config.Count != 0)
 				{
-					this.Width = Math.Max(420, authenticatorList.Margin.Horizontal + authenticatorList.GetMaxItemWidth() + (this.Width - authenticatorList.Width));
+					this.Width = Math.Max(minWidth, authenticatorList.Margin.Horizontal + authenticatorList.GetMaxItemWidth() + (this.Width - authenticatorList.Width));
 				}
 				else
 				{
-					this.Width = 420;
+					this.Width = minWidth;
 				}
 
 				// Issue#175; take the smallest of full height or 62% screen height
@@ -1527,7 +1528,7 @@ namespace WinAuth
 				this.Resizable = true;
 				if (Config.Width != 0)
 				{
-					this.Width = Config.Width;
+					this.Width = Math.Max(minWidth, Config.Width);
 				}
 				if (Config.Height != 0)
 				{

@@ -1,449 +1,389 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<root>
-	<!-- 
-    Microsoft ResX Schema 
-    
-    Version 2.0
-    
-    The primary goals of this format is to allow a simple XML format 
-    that is mostly human readable. The generation and parsing of the 
-    various data types are done through the TypeConverter classes 
-    associated with the data types.
-    
-    Example:
-    
-    ... ado.net/XML headers & schema ...
-    <resheader name="resmimetype">text/microsoft-resx</resheader>
-    <resheader name="version">2.0</resheader>
-    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
-    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
-    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
-    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
-    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
-        <value>[base64 mime encoded serialized .NET Framework object]</value>
-    </data>
-    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
-        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
-        <comment>This is a comment</comment>
-    </data>
-                
-    There are any number of "resheader" rows that contain simple 
-    name/value pairs.
-    
-    Each data row contains a name, and value. The row also contains a 
-    type or mimetype. Type corresponds to a .NET class that support 
-    text/value conversion through the TypeConverter architecture. 
-    Classes that don't support this are serialized and stored with the 
-    mimetype set.
-    
-    The mimetype is used for serialized objects, and tells the 
-    ResXResourceReader how to depersist the object. This is currently not 
-    extensible. For a given mimetype the value must be set accordingly:
-    
-    Note - application/x-microsoft.net.object.binary.base64 is the format 
-    that the ResXResourceWriter will generate, however the reader can 
-    read any of the formats listed below.
-    
-    mimetype: application/x-microsoft.net.object.binary.base64
-    value   : The object must be serialized with 
-            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
-            : and then encoded with base64 encoding.
-    
-    mimetype: application/x-microsoft.net.object.soap.base64
-    value   : The object must be serialized with 
-            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
-            : and then encoded with base64 encoding.
-
-    mimetype: application/x-microsoft.net.object.bytearray.base64
-    value   : The object must be serialized into a byte array 
-            : using a System.ComponentModel.TypeConverter
-            : and then encoded with base64 encoding.
-    -->
-	<xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
-		<xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
-		<xsd:element name="root" msdata:IsDataSet="true">
-			<xsd:complexType>
-				<xsd:choice maxOccurs="unbounded">
-					<xsd:element name="metadata">
-						<xsd:complexType>
-							<xsd:sequence>
-								<xsd:element name="value" type="xsd:string" minOccurs="0" />
-							</xsd:sequence>
-							<xsd:attribute name="name" use="required" type="xsd:string" />
-							<xsd:attribute name="type" type="xsd:string" />
-							<xsd:attribute name="mimetype" type="xsd:string" />
-							<xsd:attribute ref="xml:space" />
-						</xsd:complexType>
-					</xsd:element>
-					<xsd:element name="assembly">
-						<xsd:complexType>
-							<xsd:attribute name="alias" type="xsd:string" />
-							<xsd:attribute name="name" type="xsd:string" />
-						</xsd:complexType>
-					</xsd:element>
-					<xsd:element name="data">
-						<xsd:complexType>
-							<xsd:sequence>
-								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-								<xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
-							</xsd:sequence>
-							<xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
-							<xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
-							<xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
-							<xsd:attribute ref="xml:space" />
-						</xsd:complexType>
-					</xsd:element>
-					<xsd:element name="resheader">
-						<xsd:complexType>
-							<xsd:sequence>
-								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-							</xsd:sequence>
-							<xsd:attribute name="name" type="xsd:string" use="required" />
-						</xsd:complexType>
-					</xsd:element>
-				</xsd:choice>
-			</xsd:complexType>
-		</xsd:element>
-	</xsd:schema>
-	<resheader name="resmimetype">
-		<value>text/microsoft-resx</value>
-	</resheader>
-	<resheader name="version">
-		<value>2.0</value>
-	</resheader>
-	<resheader name="reader">
-		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-	</resheader>
-	<resheader name="writer">
-		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-	</resheader>
-	<data name="AlreadyRunning" xml:space="preserve">
-    <value>{0} is already running.</value>
+<?xml version='1.0' encoding='utf-8'?>
+<root xmlns:ns1="urn:schemas-microsoft-com:xml-msdata" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:schema id="root">
+    <xs:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xs:element name="root" ns1:IsDataSet="true">
+      <xs:complexType>
+        <xs:choice maxOccurs="unbounded">
+          <xs:element name="metadata">
+            <xs:complexType>
+              <xs:sequence>
+                <xs:element name="value" type="xsd:string" minOccurs="0" />
+              </xs:sequence>
+              <xs:attribute name="name" use="required" type="xsd:string" />
+              <xs:attribute name="type" type="xsd:string" />
+              <xs:attribute name="mimetype" type="xsd:string" />
+              <xs:attribute ref="xml:space" />
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="assembly">
+            <xs:complexType>
+              <xs:attribute name="alias" type="xsd:string" />
+              <xs:attribute name="name" type="xsd:string" />
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="data">
+            <xs:complexType>
+              <xs:sequence>
+                <xs:element name="value" type="xsd:string" minOccurs="0" ns1:Ordinal="1" />
+                <xs:element name="comment" type="xsd:string" minOccurs="0" ns1:Ordinal="2" />
+              </xs:sequence>
+              <xs:attribute name="name" type="xsd:string" use="required" ns1:Ordinal="1" />
+              <xs:attribute name="type" type="xsd:string" ns1:Ordinal="3" />
+              <xs:attribute name="mimetype" type="xsd:string" ns1:Ordinal="4" />
+              <xs:attribute ref="xml:space" />
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="resheader">
+            <xs:complexType>
+              <xs:sequence>
+                <xs:element name="value" type="xsd:string" minOccurs="0" ns1:Ordinal="1" />
+              </xs:sequence>
+              <xs:attribute name="name" type="xsd:string" use="required" />
+            </xs:complexType>
+          </xs:element>
+        </xs:choice>
+      </xs:complexType>
+    </xs:element>
+  </xs:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AlreadyRunning" xml:space="preserve">
+    <value>{0} 已在运行中。</value>
   </data>
-	<data name="AuthenticatorNotImplemented" xml:space="preserve">
+  <data name="AuthenticatorNotImplemented" xml:space="preserve">
     <value>验证器未执行</value>
   </data>
-	<data name="AuthenticatorSyncError" xml:space="preserve">
-    <value>Warning: unable to connect to {0} to set time correctly.
+  <data name="AuthenticatorSyncError" xml:space="preserve">
+    <value>警告：无法连接到 {0} 以同步时间。
 
-Your code may not be correct</value>
+生成的验证码可能不准确。</value>
   </data>
-	<data name="AutoRefresh" xml:space="preserve">
+  <data name="AutoRefresh" xml:space="preserve">
     <value>自动刷新</value>
   </data>
-	<data name="CannotFindConfigurationFile" xml:space="preserve">
+  <data name="CannotFindConfigurationFile" xml:space="preserve">
     <value>无法找到您的配置文件</value>
   </data>
-	<data name="CannotLoadAuthenticator" xml:space="preserve">
-    <value>Unable to load authenticator from {0}</value>
+  <data name="CannotLoadAuthenticator" xml:space="preserve">
+    <value>无法从 {0} 加载验证器</value>
   </data>
-	<data name="ChangeOrRemovePassword" xml:space="preserve">
+  <data name="ChangeOrRemovePassword" xml:space="preserve">
     <value>更改或删除密码</value>
   </data>
-	<data name="ClipboardInUse" xml:space="preserve">
-    <value>Unable to copy to the clipboard. Another application is probably using it.
+  <data name="ClipboardInUse" xml:space="preserve">
+    <value>无法复制到剪贴板，可能正被其他程序占用。
 
-Try again?</value>
+是否重试？</value>
   </data>
-	<data name="CopyCode" xml:space="preserve">
+  <data name="CopyCode" xml:space="preserve">
     <value>复制代码</value>
   </data>
-	<data name="CopyOnNewCode" xml:space="preserve">
-    <value>Copy on New Code</value>
+  <data name="CopyOnNewCode" xml:space="preserve">
+    <value>刷新时自动复制</value>
   </data>
-	<data name="Delete" xml:space="preserve">
+  <data name="Delete" xml:space="preserve">
     <value>删除</value>
   </data>
-	<data name="DeleteAuthenticatorWarning" xml:space="preserve">
-    <value>Are you sure you want to delete this authenticator?
+  <data name="DeleteAuthenticatorWarning" xml:space="preserve">
+    <value>确定要删除此验证器吗？
 
-This will permanently remove it and you may no longer be able to access you account.</value>
+此操作将永久删除该验证器，可能导致您无法登录对应账号。</value>
   </data>
-	<data name="EnterPassword" xml:space="preserve">
+  <data name="EnterPassword" xml:space="preserve">
     <value>请输入密码</value>
   </data>
-	<data name="ErrorLoadingIconFile" xml:space="preserve">
-    <value>Error loading image file: {0}
+  <data name="ErrorLoadingIconFile" xml:space="preserve">
+    <value>加载图片文件失败：{0}
 
-Do you want to try again?</value>
+是否重试？</value>
   </data>
-	<data name="ErrorOccured" xml:space="preserve">
+  <data name="ErrorOccured" xml:space="preserve">
     <value>发生了错误</value>
   </data>
-	<data name="ErrorReportSubmitted" xml:space="preserve">
+  <data name="ErrorReportSubmitted" xml:space="preserve">
     <value>谢谢。您的错误报告已提交。</value>
   </data>
-	<data name="ErrorSendingErrorReport" xml:space="preserve">
+  <data name="ErrorSendingErrorReport" xml:space="preserve">
     <value>无法发送错误报告</value>
   </data>
-	<data name="FileMustBeZip" xml:space="preserve">
-    <value>File must be a zip file</value>
+  <data name="FileMustBeZip" xml:space="preserve">
+    <value>文件必须为 .zip 格式</value>
   </data>
-	<data name="HideDetails" xml:space="preserve">
-    <value>Hide Details</value>
+  <data name="HideDetails" xml:space="preserve">
+    <value>隐藏详细信息</value>
   </data>
-	<data name="HotKeyNotAvailable" xml:space="preserve">
-    <value>The shortuct key combination is already in use or not available</value>
+  <data name="HotKeyNotAvailable" xml:space="preserve">
+    <value>该快捷键组合已被占用或不可用</value>
   </data>
-	<data name="Icon" xml:space="preserve">
-    <value>Icon</value>
+  <data name="Icon" xml:space="preserve">
+    <value>图标</value>
   </data>
-	<data name="IconAuto" xml:space="preserve">
-    <value>Auto</value>
+  <data name="IconAuto" xml:space="preserve">
+    <value>自动</value>
   </data>
-	<data name="ImportError" xml:space="preserve">
-    <value>Error importing at line {0}:{1}</value>
+  <data name="ImportError" xml:space="preserve">
+    <value>导入第 {0} 行时出错：{1}</value>
   </data>
-	<data name="ImportInvalidUri" xml:space="preserve">
-    <value>Invalid authenticator at line {0}</value>
+  <data name="ImportInvalidUri" xml:space="preserve">
+    <value>第 {0} 行的验证器格式无效</value>
   </data>
-	<data name="InvalidPassword" xml:space="preserve">
+  <data name="InvalidPassword" xml:space="preserve">
     <value>无效密码</value>
   </data>
-	<data name="LoadIconImage" xml:space="preserve">
+  <data name="LoadIconImage" xml:space="preserve">
     <value>读取一个图标</value>
   </data>
-	<data name="LoadPreviousAuthenticator" xml:space="preserve">
-    <value>You have an authenticator from a previous version of WinAuth ({0}).
+  <data name="LoadPreviousAuthenticator" xml:space="preserve">
+    <value>检测到旧版 WinAuth ({0}) 的验证器配置。
 
-You can either import it now or use the 'Add' button to import it later.
+您可以现在导入，或稍后点击“添加”按钮导入。
 
-Would you like to import your previous authenticator now?</value>
+是否现在导入旧版验证器？</value>
   </data>
-	<data name="MenuAbout" xml:space="preserve">
+  <data name="MenuAbout" xml:space="preserve">
     <value>关于</value>
   </data>
-	<data name="MenuAlwaysOnTop" xml:space="preserve">
+  <data name="MenuAlwaysOnTop" xml:space="preserve">
     <value>总在最前</value>
   </data>
-	<data name="MenuAutoSize" xml:space="preserve">
-    <value>Auto Size</value>
+  <data name="MenuAutoSize" xml:space="preserve">
+    <value>自动调整大小</value>
   </data>
-	<data name="MenuChangeProtection" xml:space="preserve">
+  <data name="MenuChangeProtection" xml:space="preserve">
     <value>修改保护设置</value>
   </data>
-	<data name="MenuExit" xml:space="preserve">
+  <data name="MenuExit" xml:space="preserve">
     <value>退出</value>
   </data>
-	<data name="MenuExport" xml:space="preserve">
+  <data name="MenuExport" xml:space="preserve">
     <value>导出...</value>
   </data>
-	<data name="MenuImportText" xml:space="preserve">
+  <data name="MenuImportText" xml:space="preserve">
     <value>导入...</value>
   </data>
-	<data name="MenuImportWinauth" xml:space="preserve">
+  <data name="MenuImportWinauth" xml:space="preserve">
     <value>导入WinAuth 2.x</value>
   </data>
-	<data name="MenuOpen" xml:space="preserve">
+  <data name="MenuOpen" xml:space="preserve">
     <value>打开</value>
   </data>
-	<data name="MenuPortable" xml:space="preserve">
-    <value>Portable</value>
+  <data name="MenuPortable" xml:space="preserve">
+    <value>便携模式</value>
   </data>
-	<data name="MenuStartWithWindows" xml:space="preserve">
+  <data name="MenuStartWithWindows" xml:space="preserve">
     <value>随Windows启动</value>
   </data>
-	<data name="MenuUpdates" xml:space="preserve">
+  <data name="MenuUpdates" xml:space="preserve">
     <value>检查更新...</value>
   </data>
-	<data name="MenuUseSystemTrayIcon" xml:space="preserve">
+  <data name="MenuUseSystemTrayIcon" xml:space="preserve">
     <value>使用系统托盘图标</value>
   </data>
-	<data name="MissingFile" xml:space="preserve">
-    <value>Select or enter a file</value>
+  <data name="MissingFile" xml:space="preserve">
+    <value>请选择或输入文件</value>
   </data>
-	<data name="MissingPGPKey" xml:space="preserve">
-    <value>Please enter a PGP key</value>
+  <data name="MissingPGPKey" xml:space="preserve">
+    <value>请输入 PGP 密钥</value>
   </data>
-	<data name="Other" xml:space="preserve">
+  <data name="Other" xml:space="preserve">
     <value>其他</value>
   </data>
-	<data name="OverwritePortableConfigFile" xml:space="preserve">
-    <value>{0} already exists.
+  <data name="OverwritePortableConfigFile" xml:space="preserve">
+    <value>{0} 已存在。
 
-Do you want to overwrite it?</value>
+是否覆盖？</value>
   </data>
-	<data name="PasswordsDontMatch" xml:space="preserve">
+  <data name="PasswordsDontMatch" xml:space="preserve">
     <value>密码不匹配</value>
   </data>
-	<data name="Rename" xml:space="preserve">
+  <data name="Rename" xml:space="preserve">
     <value>重命名</value>
   </data>
-	<data name="SetPassword" xml:space="preserve">
+  <data name="SetPassword" xml:space="preserve">
     <value>设置密码</value>
   </data>
-	<data name="ShortcutKey" xml:space="preserve">
+  <data name="ShortcutKey" xml:space="preserve">
     <value>快捷键</value>
   </data>
-	<data name="ShowCode" xml:space="preserve">
+  <data name="ShowCode" xml:space="preserve">
     <value>显示代码</value>
   </data>
-	<data name="ShowSecretKey" xml:space="preserve">
+  <data name="ShowSecretKey" xml:space="preserve">
     <value>显示密钥</value>
   </data>
-	<data name="ShowSerialAndRestoreCode" xml:space="preserve">
+  <data name="ShowSerialAndRestoreCode" xml:space="preserve">
     <value>显示序列号和还原码</value>
   </data>
-	<data name="ShowSerialKeyAndDeviceId" xml:space="preserve">
-    <value>Show Serial Key and Device ID</value>
+  <data name="ShowSerialKeyAndDeviceId" xml:space="preserve">
+    <value>显示序列号和设备 ID</value>
   </data>
-	<data name="SyncTime" xml:space="preserve">
+  <data name="SyncTime" xml:space="preserve">
     <value>同步时间</value>
   </data>
-	<data name="UnknownError" xml:space="preserve">
+  <data name="UnknownError" xml:space="preserve">
     <value>发生未知错误</value>
   </data>
-	<data name="_AboutForm_" xml:space="preserve">
+  <data name="_AboutForm_" xml:space="preserve">
     <value>关于验证器</value>
   </data>
-	<data name="_AboutForm_aboutLabel_" xml:space="preserve">
+  <data name="_AboutForm_aboutLabel_" xml:space="preserve">
     <value>验证器 {0}
 Copyright {1}. Colin Mackie. All rights reserved.</value>
   </data>
-	<data name="_AboutForm_closeButton_" xml:space="preserve">
+  <data name="_AboutForm_closeButton_" xml:space="preserve">
     <value>关闭</value>
   </data>
-	<data name="_AboutForm_licenseLabel_" xml:space="preserve">
+  <data name="_AboutForm_licenseLabel_" xml:space="preserve">
     <value>授权</value>
   </data>
-	<data name="_AboutForm_reportButton" xml:space="preserve">
+  <data name="_AboutForm_reportButton" xml:space="preserve">
     <value>诊断...</value>
   </data>
-	<data name="_AboutForm_trademarkLabel_" xml:space="preserve">
+  <data name="_AboutForm_trademarkLabel_" xml:space="preserve">
     <value>Battle.net, World of Warcraft, StarCraft, Diablo, Mists of Pandaria, and all associated logos and designs are trademarks or registered trademarks of Blizzard Entertainment.
 
 NCsoft, the interlocking NC logo, ArenaNet, Guild Wars, Guild Wars Factions, Guild Wars Nightfall, Guild Wars: Eye of the North, Guild Wars 2, and all associated logos and designs are trademarks or registered trademarks of NCsoft Corporation.
 
 All other trademarks are the property of their respective owners.</value>
   </data>
-	<data name="_ChangePasswordForm_" xml:space="preserve">
+  <data name="_ChangePasswordForm_" xml:space="preserve">
     <value>保护</value>
   </data>
-	<data name="_ChangePasswordForm_cancelButton_" xml:space="preserve">
+  <data name="_ChangePasswordForm_cancelButton_" xml:space="preserve">
     <value>取消</value>
   </data>
-	<data name="_ChangePasswordForm_introLabel_" xml:space="preserve">
+  <data name="_ChangePasswordForm_introLabel_" xml:space="preserve">
     <value>选择您想如何保护您的身份验证器。使用密码强烈建议，否则你的数据可能被读取并在计算机上窃取恶意软件的运行。</value>
   </data>
-	<data name="_ChangePasswordForm_machineCheckbox_" xml:space="preserve">
+  <data name="_ChangePasswordForm_machineCheckbox_" xml:space="preserve">
     <value>加密为仅可用在此计算机上</value>
   </data>
-	<data name="_ChangePasswordForm_machineLabel_" xml:space="preserve">
+  <data name="_ChangePasswordForm_machineLabel_" xml:space="preserve">
     <value>此外，还可以保护和利用内置的Windows帐户密码加密数据。这将锁定您的验证器到这台计算机或用户因此即使文件被复制，他们无法打开。你必须关闭此功能，如果你要格式化您的硬盘，重新安装Windows或删除用户帐户。</value>
   </data>
-	<data name="_ChangePasswordForm_okButton_" xml:space="preserve">
+  <data name="_ChangePasswordForm_okButton_" xml:space="preserve">
     <value>确定</value>
   </data>
-	<data name="_ChangePasswordForm_passwordCheckbox_" xml:space="preserve">
+  <data name="_ChangePasswordForm_passwordCheckbox_" xml:space="preserve">
     <value>保护我自己的密码</value>
   </data>
-	<data name="_ChangePasswordForm_passwordFieldLabel_" xml:space="preserve">
+  <data name="_ChangePasswordForm_passwordFieldLabel_" xml:space="preserve">
     <value>密码</value>
   </data>
-	<data name="_ChangePasswordForm_passwordLabel_" xml:space="preserve">
+  <data name="_ChangePasswordForm_passwordLabel_" xml:space="preserve">
     <value>您的验证器将使用自己的密码进行加密，您需要输入密码才能打开验证器。如果您忘记了密码，您的验证器将无法访问。</value>
   </data>
-	<data name="_ChangePasswordForm_userCheckbox_" xml:space="preserve">
+  <data name="_ChangePasswordForm_userCheckbox_" xml:space="preserve">
     <value>而且，只有通过此计算机上当前用户</value>
   </data>
-	<data name="_ChangePasswordForm_verifyFieldLabel_" xml:space="preserve">
+  <data name="_ChangePasswordForm_verifyFieldLabel_" xml:space="preserve">
     <value>确认</value>
   </data>
-	<data name="_ExceptionForm_" xml:space="preserve">
+  <data name="_ExceptionForm_" xml:space="preserve">
     <value>验证器错误</value>
   </data>
-	<data name="_ExceptionForm_continueButton_" xml:space="preserve">
+  <data name="_ExceptionForm_continueButton_" xml:space="preserve">
     <value>继续</value>
   </data>
-	<data name="_ExceptionForm_detailsButton_" xml:space="preserve">
+  <data name="_ExceptionForm_detailsButton_" xml:space="preserve">
     <value>显示详细信息</value>
   </data>
-	<data name="_ExceptionForm_errorLabel_" xml:space="preserve">
-    <value>An error has occured in WinAuth.
+  <data name="_ExceptionForm_errorLabel_" xml:space="preserve">
+    <value>WinAuth 发生了错误。
 
 {0}
 
-Some diagnostic information has been recorded and saved that might help track down issues in WinAuth.
+部分诊断信息已记录并保存，可能有助于排查问题。
 
-It would help if you can submit this information so we can investigate the crash and try and fix the issue. This information does include information about your authenticators but is only used by the WinAuth developers solely for the purpose of investigating bugs and error reports. It does not include any personal or identifying information. Any information sent has been encrypted using PGP and cannot be read by anyone else.
-</value>
+如果您愿意提交此错误报告，将帮助我们调查并修复该问题。报告仅用于排查程序错误，不包含任何个人身份信息；所有发送内容均已使用 PGP 加密。</value>
   </data>
-	<data name="_ExceptionForm_quitButton_" xml:space="preserve">
+  <data name="_ExceptionForm_quitButton_" xml:space="preserve">
     <value>退出</value>
   </data>
-	<data name="_ExceptionForm_reportButton_" xml:space="preserve">
+  <data name="_ExceptionForm_reportButton_" xml:space="preserve">
     <value>发送错误报告</value>
   </data>
-	<data name="_GetPasswordForm_" xml:space="preserve">
+  <data name="_GetPasswordForm_" xml:space="preserve">
     <value>输入密码</value>
   </data>
-	<data name="_GetPasswordForm_cancelButton_" xml:space="preserve">
+  <data name="_GetPasswordForm_cancelButton_" xml:space="preserve">
     <value>取消</value>
   </data>
-	<data name="_GetPasswordForm_okButton_" xml:space="preserve">
+  <data name="_GetPasswordForm_okButton_" xml:space="preserve">
     <value>确认</value>
   </data>
-	<data name="_GetPasswordForm_passwordField_" xml:space="preserve">
-    <value>password</value>
-  </data>
-	<data name="_GetPGPKeyForm_" xml:space="preserve">
-    <value>PGP Key</value>
-  </data>
-	<data name="_GetPGPKeyForm_browseButton_" xml:space="preserve">
-    <value>浏览...</value>
-  </data>
-	<data name="_GetPGPKeyForm_browseLabel_" xml:space="preserve">
-    <value>Or, select your key file</value>
-  </data>
-	<data name="_GetPGPKeyForm_cancelButton_" xml:space="preserve">
-    <value>取消</value>
-  </data>
-	<data name="_GetPGPKeyForm_invalidPassword_" xml:space="preserve">
-    <value>无效密码</value>
-  </data>
-	<data name="_GetPGPKeyForm_okButton_" xml:space="preserve">
-    <value>确定</value>
-  </data>
-	<data name="_GetPGPKeyForm_passwordField_" xml:space="preserve">
-    <value>可选密码</value>
-  </data>
-	<data name="_GetPGPKeyForm_passwordLabel_" xml:space="preserve">
-    <value>If your key has a password</value>
-  </data>
-	<data name="_GetPGPKeyForm_pgpLabel_" xml:space="preserve">
-    <value>Enter or select your PGPkey</value>
-  </data>
-	<data name="_SetPasswordForm_" xml:space="preserve">
-    <value>设置密码</value>
-  </data>
-	<data name="_SetPasswordForm_cancelButton_" xml:space="preserve">
-    <value>取消</value>
-  </data>
-	<data name="_SetPasswordForm_okButton_" xml:space="preserve">
-    <value>确定</value>
-  </data>
-	<data name="_SetPasswordForm_passwordField_" xml:space="preserve">
+  <data name="_GetPasswordForm_passwordField_" xml:space="preserve">
     <value>密码</value>
   </data>
-	<data name="_SetPasswordForm_setPasswordLabel_" xml:space="preserve">
+  <data name="_GetPGPKeyForm_" xml:space="preserve">
+    <value>PGP 密钥</value>
+  </data>
+  <data name="_GetPGPKeyForm_browseButton_" xml:space="preserve">
+    <value>浏览...</value>
+  </data>
+  <data name="_GetPGPKeyForm_browseLabel_" xml:space="preserve">
+    <value>或选择您的密钥文件</value>
+  </data>
+  <data name="_GetPGPKeyForm_cancelButton_" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="_GetPGPKeyForm_invalidPassword_" xml:space="preserve">
+    <value>无效密码</value>
+  </data>
+  <data name="_GetPGPKeyForm_okButton_" xml:space="preserve">
+    <value>确定</value>
+  </data>
+  <data name="_GetPGPKeyForm_passwordField_" xml:space="preserve">
+    <value>可选密码</value>
+  </data>
+  <data name="_GetPGPKeyForm_passwordLabel_" xml:space="preserve">
+    <value>如果密钥设有密码</value>
+  </data>
+  <data name="_GetPGPKeyForm_pgpLabel_" xml:space="preserve">
+    <value>输入或选择您的 PGP 密钥</value>
+  </data>
+  <data name="_SetPasswordForm_" xml:space="preserve">
+    <value>设置密码</value>
+  </data>
+  <data name="_SetPasswordForm_cancelButton_" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="_SetPasswordForm_okButton_" xml:space="preserve">
+    <value>确定</value>
+  </data>
+  <data name="_SetPasswordForm_passwordField_" xml:space="preserve">
+    <value>密码</value>
+  </data>
+  <data name="_SetPasswordForm_setPasswordLabel_" xml:space="preserve">
     <value>输入密码以保护该验证或留空将其删除</value>
   </data>
-	<data name="_SetPasswordForm_showCheckbox_" xml:space="preserve">
+  <data name="_SetPasswordForm_showCheckbox_" xml:space="preserve">
     <value>显示</value>
   </data>
-	<data name="_SetPasswordForm_verifyField_" xml:space="preserve">
+  <data name="_SetPasswordForm_verifyField_" xml:space="preserve">
     <value>确认</value>
   </data>
-	<data name="_SetShortcutKeyForm_" xml:space="preserve">
+  <data name="_SetShortcutKeyForm_" xml:space="preserve">
     <value>快捷键</value>
   </data>
-	<data name="_SetShortcutKeyForm_advancedLink_" xml:space="preserve">
+  <data name="_SetShortcutKeyForm_advancedLink_" xml:space="preserve">
     <value>更多信息</value>
   </data>
-	<data name="_SetShortcutKeyForm_advancedRadioButton_" xml:space="preserve">
+  <data name="_SetShortcutKeyForm_advancedRadioButton_" xml:space="preserve">
     <value>高级...</value>
   </data>
-	<data name="_SetShortcutKeyForm_advancedTextbox_tooltip" xml:space="preserve">
+  <data name="_SetShortcutKeyForm_advancedTextbox_tooltip" xml:space="preserve">
     <value>&lt;strong&gt;Advanced&lt;/strong&gt;
 &lt;p&gt;You can use a mixture of text and commands to build up your string to be sent to your application.&lt;/p&gt;
 &lt;ul&gt;&lt;li&gt;{CODE} inserts the current code&lt;/li&gt;
@@ -455,52 +395,217 @@ It would help if you can submit this information so we can investigate the crash
 &lt;p&gt;For example, to login to an account you might use:&lt;/p&gt;
 &lt;p&gt;my@email.com{TAB}password{ENTER 2000}{CODE}{ENTER}&lt;/p&gt;</value>
   </data>
-	<data name="_SetShortcutKeyForm_cancelButton_" xml:space="preserve">
+  <data name="_SetShortcutKeyForm_cancelButton_" xml:space="preserve">
     <value>取消</value>
   </data>
-	<data name="_SetShortcutKeyForm_injectRadioButton_" xml:space="preserve">
-    <value>Enter code into current window or one called...</value>
+  <data name="_SetShortcutKeyForm_injectRadioButton_" xml:space="preserve">
+    <value>自动输入验证码到当前窗口或指定窗口...</value>
   </data>
-	<data name="_SetShortcutKeyForm_introLabel_" xml:space="preserve">
-    <value>Select a shortcut key and action</value>
+  <data name="_SetShortcutKeyForm_introLabel_" xml:space="preserve">
+    <value>选择快捷键及触发操作</value>
   </data>
-	<data name="_SetShortcutKeyForm_keyLabel_" xml:space="preserve">
-    <value>Key</value>
+  <data name="_SetShortcutKeyForm_keyLabel_" xml:space="preserve">
+    <value>按键</value>
   </data>
-	<data name="_SetShortcutKeyForm_notifyRadioButton_" xml:space="preserve">
-    <value>Show a notification</value>
+  <data name="_SetShortcutKeyForm_notifyRadioButton_" xml:space="preserve">
+    <value>显示通知</value>
   </data>
-	<data name="_SetShortcutKeyForm_okButton_" xml:space="preserve">
+  <data name="_SetShortcutKeyForm_okButton_" xml:space="preserve">
     <value>确定</value>
   </data>
-	<data name="_SetShortcutKeyForm_pasteRadioButton_" xml:space="preserve">
+  <data name="_SetShortcutKeyForm_pasteRadioButton_" xml:space="preserve">
     <value>复制验证码到剪切板</value>
   </data>
-	<data name="_UnprotectPasswordForm_" xml:space="preserve">
+  <data name="_UnprotectPasswordForm_" xml:space="preserve">
     <value>{0}</value>
   </data>
-	<data name="_UnprotectPasswordForm_cancelButton_" xml:space="preserve">
+  <data name="_UnprotectPasswordForm_cancelButton_" xml:space="preserve">
     <value>取消</value>
   </data>
-	<data name="_UnprotectPasswordForm_okButton_" xml:space="preserve">
+  <data name="_UnprotectPasswordForm_okButton_" xml:space="preserve">
     <value>确定</value>
   </data>
-	<data name="_UnprotectPasswordForm_passwordField_" xml:space="preserve">
+  <data name="_UnprotectPasswordForm_passwordField_" xml:space="preserve">
     <value>密码</value>
   </data>
-	<data name="_WinAuthForm_addAuthenticatorButton_" xml:space="preserve">
+  <data name="_WinAuthForm_addAuthenticatorButton_" xml:space="preserve">
     <value>添加</value>
   </data>
-	<data name="_WinAuthForm_introLabel_" xml:space="preserve">
+  <data name="_WinAuthForm_introLabel_" xml:space="preserve">
     <value>点击添加按钮，创建或导入一个验证器</value>
   </data>
-	<data name="_WinAuthForm_passwordButton_" xml:space="preserve">
+  <data name="_WinAuthForm_passwordButton_" xml:space="preserve">
     <value>确认</value>
   </data>
-	<data name="_WinAuthForm_passwordLabel_" xml:space="preserve">
+  <data name="_WinAuthForm_passwordLabel_" xml:space="preserve">
     <value>密码</value>
   </data>
-	<data name="MenuRememberPosition" xml:space="preserve">
+  <data name="MenuRememberPosition" xml:space="preserve">
     <value>记住位置</value>
+  </data>
+  <data name="ConfirmTrades" xml:space="preserve">
+    <value>交易确认</value>
+  </data>
+  <data name="DefaultAction" xml:space="preserve">
+    <value>默认操作</value>
+  </data>
+  <data name="DefaultActionCopyToClipboard" xml:space="preserve">
+    <value>复制到剪贴板</value>
+  </data>
+  <data name="DefaultActionHotkey" xml:space="preserve">
+    <value>模拟快捷键</value>
+  </data>
+  <data name="DefaultActionNotification" xml:space="preserve">
+    <value>显示通知</value>
+  </data>
+  <data name="ShowRevocation" xml:space="preserve">
+    <value>显示 Steam 令牌与恢复代码</value>
+  </data>
+  <data name="ConfigIsNewer" xml:space="preserve">
+    <value>您的验证器配置由更新版本的 WinAuth 保存，无法加载。请使用 WinAuth {0} 或更高版本。</value>
+  </data>
+  <data name="ConfigUpgraded" xml:space="preserve">
+    <value>WinAuth 已将您的验证器配置升级到版本 {0}。
+
+请勿再运行旧版本 WinAuth，否则可能会覆盖配置。
+
+建议现在进行备份：点击右下角设置图标并选择“导出...”。</value>
+  </data>
+  <data name="UpgradeDotNet" xml:space="preserve">
+    <value>为获得最佳安全性，建议将 Microsoft .NET Framework 升级到 4.5 或更高版本。
+
+是否打开微软 .NET 下载页面？</value>
+  </data>
+  <data name="YubikeyInsert" xml:space="preserve">
+    <value>请插入您的 YubiKey 或按下闪烁的按钮</value>
+  </data>
+  <data name="_ShowSteamTradesForm_" xml:space="preserve">
+    <value>Steam 交易确认</value>
+  </data>
+  <data name="_ShowSteamTradesForm_loginTab_" xml:space="preserve">
+    <value>登录</value>
+  </data>
+  <data name="_ShowSteamTradesForm_tradesTab_" xml:space="preserve">
+    <value>交易确认</value>
+  </data>
+  <data name="_ShowSteamTradesForm_loginTabLabel_" xml:space="preserve">
+    <value>请输入您的 Steam 用户名和密码。</value>
+  </data>
+  <data name="_ShowSteamTradesForm_usernameLabel_" xml:space="preserve">
+    <value>用户名</value>
+  </data>
+  <data name="_ShowSteamTradesForm_passwordLabel_" xml:space="preserve">
+    <value>密码</value>
+  </data>
+  <data name="_ShowSteamTradesForm_rememberBox_" xml:space="preserve">
+    <value>记住登录状态</value>
+  </data>
+  <data name="_ShowSteamTradesForm_loginButton_" xml:space="preserve">
+    <value>登录</value>
+  </data>
+  <data name="_ShowSteamTradesForm_captchaTabLabel_" xml:space="preserve">
+    <value>请输入图片中的验证码</value>
+  </data>
+  <data name="_ShowSteamTradesForm_captchaButton_" xml:space="preserve">
+    <value>登录</value>
+  </data>
+  <data name="_ShowSteamTradesForm_cancelButton_" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="_ShowSteamTradesForm_closeButton_" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="_ShowSteamTradesForm_logoutButton_" xml:space="preserve">
+    <value>忘记账号</value>
+  </data>
+  <data name="_ShowSteamTradesForm_confirmAllButton_" xml:space="preserve">
+    <value>全部确认</value>
+  </data>
+  <data name="_ShowSteamTradesForm_cancelAllButton_" xml:space="preserve">
+    <value>全部取消</value>
+  </data>
+  <data name="_ShowSteamTradesForm_tradesEmptyLabel_" xml:space="preserve">
+    <value>当前没有待处理的交易确认</value>
+  </data>
+  <data name="_ShowSteamTradesForm_tradeAccept_" xml:space="preserve">
+    <value>确认</value>
+  </data>
+  <data name="_ShowSteamTradesForm_tradeReject_" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="_ShowSteamTradesForm_pollCheckbox_" xml:space="preserve">
+    <value>每隔</value>
+  </data>
+  <data name="_ShowSteamTradesForm_pollMinuesLabel_" xml:space="preserve">
+    <value>分钟</value>
+  </data>
+  <data name="_ShowSteamSecretForm_" xml:space="preserve">
+    <value>恢复代码</value>
+  </data>
+  <data name="_ShowSteamSecretForm_allowCopyCheckBox_" xml:space="preserve">
+    <value>允许复制</value>
+  </data>
+  <data name="_ShowSteamSecretForm_label2_" xml:space="preserve">
+    <value>恢复代码</value>
+  </data>
+  <data name="_ShowSteamSecretForm_metroLabel2_" xml:space="preserve">
+    <value>设备 ID</value>
+  </data>
+  <data name="_ShowSteamSecretForm_btnClose_" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="_ShowSecretKeyForm_" xml:space="preserve">
+    <value>密钥</value>
+  </data>
+  <data name="_ShowSecretKeyForm_allowCopyCheckBox_" xml:space="preserve">
+    <value>允许复制</value>
+  </data>
+  <data name="_ShowSecretKeyForm_btnClose_" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="_ShowSecretKeyForm_metroLabel1_" xml:space="preserve">
+    <value>您也可以使用手机扫描此二维码。</value>
+  </data>
+  <data name="_ExportForm_" xml:space="preserve">
+    <value>导出</value>
+  </data>
+  <data name="_ExportForm_passwordCheckbox_" xml:space="preserve">
+    <value>使用密码保护（仅限 zip 文件）</value>
+  </data>
+  <data name="_ExportForm_passwordFieldLabel_" xml:space="preserve">
+    <value>密码</value>
+  </data>
+  <data name="_ExportForm_verifyFieldLabel_" xml:space="preserve">
+    <value>确认密码</value>
+  </data>
+  <data name="_ExportForm_pgpCheckbox_" xml:space="preserve">
+    <value>使用 PGP 公钥保护</value>
+  </data>
+  <data name="_ExportForm_pgpBrowse_" xml:space="preserve">
+    <value>浏览 PGP 密钥文件...</value>
+  </data>
+  <data name="_ExportForm_orLabel_" xml:space="preserve">
+    <value>或</value>
+  </data>
+  <data name="_ExportForm_browseButton_" xml:space="preserve">
+    <value>浏览...</value>
+  </data>
+  <data name="_ExportForm_okButton_" xml:space="preserve">
+    <value>确定</value>
+  </data>
+  <data name="_ExportForm_cancelButton_" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="_UpdateCheckForm_" xml:space="preserve">
+    <value>检查更新</value>
+  </data>
+  <data name="_UpdateCheckForm_autoLabel_" xml:space="preserve">
+    <value>启动 WinAuth 时自动检查更新</value>
+  </data>
+  <data name="_UpdateCheckForm_okButton_" xml:space="preserve">
+    <value>确定</value>
+  </data>
+  <data name="_UpdateCheckForm_cancelButton_" xml:space="preserve">
+    <value>取消</value>
   </data>
 </root>

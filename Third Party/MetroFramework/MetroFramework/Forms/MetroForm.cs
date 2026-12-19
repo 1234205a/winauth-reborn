@@ -143,19 +143,24 @@ namespace MetroFramework.Forms
             set { isMovable = value; }
         }
 
+        private static int ScaleDpi(int px)
+        {
+            return (int)Math.Round(px * MetroFonts.DpiScale);
+        }
+
         public new Padding Padding
         {
             get { return base.Padding; }
             set
             {
-                value.Top = Math.Max(value.Top, DisplayHeader ? 60 : 30);
+                value.Top = Math.Max(value.Top, DisplayHeader ? ScaleDpi(60) : ScaleDpi(30));
                 base.Padding = value;
             }
         }
 
         protected override Padding DefaultPadding
         {
-            get { return new Padding(20, DisplayHeader ? 60 : 20, 20, 20); }
+            get { return new Padding(ScaleDpi(20), DisplayHeader ? ScaleDpi(60) : ScaleDpi(20), ScaleDpi(20), ScaleDpi(20)); }
         }
 
         private bool displayHeader = true;
@@ -169,7 +174,7 @@ namespace MetroFramework.Forms
                 if (value != displayHeader)
                 {
                     Padding p = base.Padding;
-                    p.Top += value ? 30 : -30;
+                    p.Top += value ? ScaleDpi(30) : -ScaleDpi(30);
                     base.Padding = p;
                 }
                 displayHeader = value;
@@ -261,9 +266,10 @@ namespace MetroFramework.Forms
 
             e.Graphics.Clear(backColor);
 
+            int bw = ScaleDpi(borderWidth);
             using (SolidBrush b = MetroPaint.GetStyleBrush(Style))
             {
-                Rectangle topRect = new Rectangle(0, 0, Width, borderWidth);
+                Rectangle topRect = new Rectangle(0, 0, Width, bw);
                 e.Graphics.FillRectangle(b, topRect);
             }
 
@@ -275,17 +281,18 @@ namespace MetroFramework.Forms
                 {
                     e.Graphics.DrawLines(pen, new[]
                         {
-                            new Point(0, borderWidth),
+                            new Point(0, bw),
                             new Point(0, Height - 1),
                             new Point(Width - 1, Height - 1),
-                            new Point(Width - 1, borderWidth)
+                            new Point(Width - 1, bw)
                         });
                 }
             }
 
             if (displayHeader)
             {
-                Rectangle bounds = new Rectangle(20, 20, ClientRectangle.Width - 2 * 20, 40);
+                int pad = ScaleDpi(20);
+                Rectangle bounds = new Rectangle(pad, pad, ClientRectangle.Width - 2 * pad, ScaleDpi(40));
                 TextFormatFlags flags = TextFormatFlags.EndEllipsis | GetTextFormatFlags();
                 TextRenderer.DrawText(e.Graphics, Text, MetroFonts.Title, bounds, foreColor, flags);
             }
@@ -487,7 +494,8 @@ namespace MetroFramework.Forms
                     return WinApi.HitTest.HTBOTTOMRIGHT;
             }
 
-          if (RectangleToScreen(new Rectangle(borderWidth, borderWidth, ClientRectangle.Width - 2 * borderWidth, 50)).Contains(vPoint))
+          int bw = ScaleDpi(borderWidth);
+          if (RectangleToScreen(new Rectangle(bw, bw, ClientRectangle.Width - 2 * bw, ScaleDpi(50))).Contains(vPoint))
                 return WinApi.HitTest.HTCAPTION;
 
             return WinApi.HitTest.HTCLIENT;
@@ -557,7 +565,7 @@ namespace MetroFramework.Forms
             newButton.Style = Style;
             newButton.Theme = Theme;
             newButton.Tag = button;
-            newButton.Size = new Size(25, 20);
+            newButton.Size = new Size(ScaleDpi(25), ScaleDpi(20));
             newButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 						newButton.TabStop = false;
             newButton.Click += WindowButton_Click;
@@ -602,8 +610,10 @@ namespace MetroFramework.Forms
 
             Dictionary<int, WindowButtons> priorityOrder = new Dictionary<int, WindowButtons>(3) { {0, WindowButtons.Close}, {1, WindowButtons.Maximize}, {2, WindowButtons.Minimize} };
 
-            Point firstButtonLocation = new Point(ClientRectangle.Width - borderWidth - 25, borderWidth);
-            int lastDrawedButtonPosition = firstButtonLocation.X - 25;
+            int bw = ScaleDpi(borderWidth);
+            int btnStep = ScaleDpi(25);
+            Point firstButtonLocation = new Point(ClientRectangle.Width - bw - btnStep, bw);
+            int lastDrawedButtonPosition = firstButtonLocation.X - btnStep;
 
             MetroFormButton firstButton = null;
 
@@ -629,8 +639,8 @@ namespace MetroFramework.Forms
 
                     if (firstButton == null || !buttonExists) continue;
 
-                    windowButtonList[button.Value].Location = new Point(lastDrawedButtonPosition, borderWidth);
-                    lastDrawedButtonPosition = lastDrawedButtonPosition - 25;
+                    windowButtonList[button.Value].Location = new Point(lastDrawedButtonPosition, bw);
+                    lastDrawedButtonPosition = lastDrawedButtonPosition - btnStep;
                 }
             }
 

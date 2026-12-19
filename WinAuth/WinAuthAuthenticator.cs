@@ -305,6 +305,168 @@ namespace WinAuth
     //	}
     //}
 
+    private static readonly Tuple<string[], string>[] AUTO_ICON_RULES = new Tuple<string[], string>[]
+    {
+      // AI 服务
+      new Tuple<string[], string>(new string[] { "chatgpt" }, "Pack_chatgpt.png"),
+      new Tuple<string[], string>(new string[] { "openai" }, "Pack_openai.png"),
+      new Tuple<string[], string>(new string[] { "claude", "anthropic" }, "Pack_claude_ai.png"),
+      new Tuple<string[], string>(new string[] { "deepseek" }, "Pack_deepseek.png"),
+      new Tuple<string[], string>(new string[] { "gemini" }, "Pack_google_gemini.png"),
+
+      // 截图中的具体服务与常用平台（排在通用 google/gmail 之前，避免误判）
+      new Tuple<string[], string>(new string[] { "wise" }, "Pack_wise_moneytransfer.png"),
+      new Tuple<string[], string>(new string[] { "oracle" }, "Pack_oracle.png"),
+      new Tuple<string[], string>(new string[] { "unimi", "milano" }, "Pack_unimi.png"),
+      new Tuple<string[], string>(new string[] { "etsy" }, "Pack_etsy.png"),
+      new Tuple<string[], string>(new string[] { "m-team", "mteam" }, "Pack_mteam.png"),
+      new Tuple<string[], string>(new string[] { "british airways", "ba.com" }, "Pack_british_airways.png"),
+
+      // 游戏平台
+      new Tuple<string[], string>(new string[] { "steam" }, "Pack_steam.png"),
+      new Tuple<string[], string>(new string[] { "battle.net", "battlenet", "blizzard", "战网", "欧服" }, "BattleNetAuthenticatorIcon.png"),
+      new Tuple<string[], string>(new string[] { "epic" }, "Pack_epic_games.png"),
+      new Tuple<string[], string>(new string[] { "playstation", "psn" }, "Pack_playstation.png"),
+      new Tuple<string[], string>(new string[] { "xbox" }, "Pack_xbox.png"),
+      new Tuple<string[], string>(new string[] { "nintendo" }, "Pack_nintendo_switch.png"),
+      new Tuple<string[], string>(new string[] { "riot" }, "Pack_riot.png"),
+      new Tuple<string[], string>(new string[] { "roblox" }, "Pack_roblox.png"),
+      new Tuple<string[], string>(new string[] { "minecraft" }, "Pack_minecraft.png"),
+      new Tuple<string[], string>(new string[] { "genshin", "原神", "hoyoverse", "mihoyo" }, "Pack_genshin_impact_icon.png"),
+
+      // 云服务 / 开发
+      new Tuple<string[], string>(new string[] { "github" }, "Pack_github.png"),
+      new Tuple<string[], string>(new string[] { "gitlab" }, "Pack_gitlab.png"),
+      new Tuple<string[], string>(new string[] { "gitea" }, "Pack_gitea.png"),
+      new Tuple<string[], string>(new string[] { "cloudflare" }, "Pack_cloudflare.png"),
+      new Tuple<string[], string>(new string[] { "aws" }, "Pack_aws.png"),
+      new Tuple<string[], string>(new string[] { "aliyun", "阿里云" }, "Pack_aliyun.png"),
+      new Tuple<string[], string>(new string[] { "tailscale" }, "Pack_tailscale.png"),
+      new Tuple<string[], string>(new string[] { "digitalocean" }, "Pack_digital_ocean.png"),
+      new Tuple<string[], string>(new string[] { "docker" }, "Pack_docker.png"),
+      new Tuple<string[], string>(new string[] { "npm" }, "Pack_npm.png"),
+      new Tuple<string[], string>(new string[] { "vercel" }, "Pack_vercel.png"),
+      new Tuple<string[], string>(new string[] { "netlify" }, "Pack_netlify.png"),
+      new Tuple<string[], string>(new string[] { "supabase" }, "Pack_supabase.png"),
+      new Tuple<string[], string>(new string[] { "n8n" }, "Pack_n8n.png"),
+
+      // 自托管 / 工具
+      new Tuple<string[], string>(new string[] { "vaultwarden" }, "Pack_vaultwarden.png"),
+      new Tuple<string[], string>(new string[] { "bitwarden" }, "Pack_bitwarden.png"),
+      new Tuple<string[], string>(new string[] { "1password" }, "Pack_1password.png"),
+      new Tuple<string[], string>(new string[] { "synology", "群晖" }, "Pack_synology.png"),
+      new Tuple<string[], string>(new string[] { "home assistant", "homeassistant" }, "Pack_home_assistant.png"),
+      new Tuple<string[], string>(new string[] { "proxmox" }, "Pack_proxmox.png"),
+      new Tuple<string[], string>(new string[] { "truenas" }, "Pack_truenas.png"),
+      new Tuple<string[], string>(new string[] { "unraid" }, "Pack_unraid.png"),
+      new Tuple<string[], string>(new string[] { "openwrt" }, "Pack_openwrt.png"),
+      new Tuple<string[], string>(new string[] { "mikrotik" }, "Pack_mikrotik.png"),
+      new Tuple<string[], string>(new string[] { "wireguard" }, "Pack_wireguard.png"),
+      new Tuple<string[], string>(new string[] { "adguard" }, "Pack_adguard_home.png"),
+      new Tuple<string[], string>(new string[] { "plex" }, "Pack_plex.png"),
+      new Tuple<string[], string>(new string[] { "jellyfin" }, "Pack_jellyfin.png"),
+      new Tuple<string[], string>(new string[] { "grafana" }, "Pack_grafana.png"),
+      new Tuple<string[], string>(new string[] { "portainer" }, "Pack_portainer.png"),
+      new Tuple<string[], string>(new string[] { "nextcloud" }, "Pack_nextcloud.png"),
+      new Tuple<string[], string>(new string[] { "notion" }, "Pack_notion.png"),
+      new Tuple<string[], string>(new string[] { "figma" }, "Pack_figma.png"),
+      new Tuple<string[], string>(new string[] { "adobe" }, "Pack_adobe.png"),
+      new Tuple<string[], string>(new string[] { "dropbox" }, "Pack_dropbox.png"),
+      new Tuple<string[], string>(new string[] { "proton" }, "Pack_proton_mail.png"),
+
+      // 社交 / 通讯
+      new Tuple<string[], string>(new string[] { "discord" }, "Pack_discord.png"),
+      new Tuple<string[], string>(new string[] { "telegram" }, "Pack_telegram.png"),
+      new Tuple<string[], string>(new string[] { "reddit" }, "Pack_reddit.png"),
+      new Tuple<string[], string>(new string[] { "instagram" }, "Pack_instagram.png"),
+      new Tuple<string[], string>(new string[] { "facebook" }, "Pack_facebook.png"),
+      new Tuple<string[], string>(new string[] { "tiktok" }, "Pack_tiktok.png"),
+      new Tuple<string[], string>(new string[] { "youtube" }, "Pack_youtube.png"),
+      new Tuple<string[], string>(new string[] { "twitch" }, "Pack_twitch.png"),
+      new Tuple<string[], string>(new string[] { "whatsapp" }, "Pack_whatsapp.png"),
+      new Tuple<string[], string>(new string[] { "linkedin" }, "Pack_linkedin.png"),
+      new Tuple<string[], string>(new string[] { "bluesky" }, "Pack_bluesky.png"),
+      new Tuple<string[], string>(new string[] { "mastodon" }, "Pack_mastodon.png"),
+      new Tuple<string[], string>(new string[] { "twitter" }, "TwitterIcon.png"),
+      new Tuple<string[], string>(new string[] { "wechat", "微信" }, "Pack_wechat.png"),
+      new Tuple<string[], string>(new string[] { "bilibili", "哔哩哔哩" }, "Pack_bilibili.png"),
+      new Tuple<string[], string>(new string[] { "weibo", "微博" }, "Pack_weibo.png"),
+
+      // 购物 / 支付
+      new Tuple<string[], string>(new string[] { "amazon" }, "Pack_amazon.png"),
+      new Tuple<string[], string>(new string[] { "paypal" }, "Pack_paypal.png"),
+      new Tuple<string[], string>(new string[] { "stripe" }, "Pack_stripe.png"),
+      new Tuple<string[], string>(new string[] { "ebay" }, "Pack_ebay.png"),
+      new Tuple<string[], string>(new string[] { "aliexpress" }, "Pack_aliexpress.png"),
+
+      // 通用账号（放最后）
+      new Tuple<string[], string>(new string[] { "microsoft", "outlook", "live.com", "hotmail" }, "Pack_microsoft.png"),
+      new Tuple<string[], string>(new string[] { "apple", "icloud" }, "Pack_apple.png"),
+      new Tuple<string[], string>(new string[] { "gmail" }, "Pack_gmail.png"),
+      new Tuple<string[], string>(new string[] { "google" }, "Pack_google.png")
+    };
+
+    /// <summary>
+    /// Resolve a modern brand icon resource filename from the authenticator display name
+    /// when the user has not explicitly picked a custom Skin.
+    /// </summary>
+    public static string ResolveAutoIconByName(string name)
+    {
+      if (string.IsNullOrEmpty(name) == true)
+      {
+        return null;
+      }
+
+      // 1. Prefer matching the service name before "(" or "（", e.g. "ChatGPT (user@example.com)" -> "ChatGPT"
+      string primary = name;
+      int p1 = primary.IndexOf('(');
+      int p2 = primary.IndexOf('（');
+      int cut = -1;
+      if (p1 >= 0 && p2 >= 0)
+      {
+        cut = Math.Min(p1, p2);
+      }
+      else if (p1 >= 0)
+      {
+        cut = p1;
+      }
+      else if (p2 >= 0)
+      {
+        cut = p2;
+      }
+      if (cut > 0)
+      {
+        primary = primary.Substring(0, cut).Trim();
+      }
+
+      string primaryLower = primary.ToLowerInvariant();
+      foreach (Tuple<string[], string> rule in AUTO_ICON_RULES)
+      {
+        foreach (string kw in rule.Item1)
+        {
+          if (primaryLower.IndexOf(kw, StringComparison.Ordinal) >= 0)
+          {
+            return rule.Item2;
+          }
+        }
+      }
+
+      // 2. Fallback: full name with email domains stripped so "@gmail.com" won't hijack brand icons
+      string stripped = System.Text.RegularExpressions.Regex.Replace(name, @"@[^\s\)\）]+", string.Empty).ToLowerInvariant();
+      foreach (Tuple<string[], string> rule in AUTO_ICON_RULES)
+      {
+        foreach (string kw in rule.Item1)
+        {
+          if (stripped.IndexOf(kw, StringComparison.Ordinal) >= 0)
+          {
+            return rule.Item2;
+          }
+        }
+      }
+
+      return null;
+    }
+
     public Bitmap Icon
     {
       get
@@ -324,6 +486,17 @@ namespace WinAuth
           if (stream != null)
           {
             return new Bitmap(stream);
+          }
+        }
+
+        // Auto-match brand icon by display name when Skin is unset
+        string autoIconFile = ResolveAutoIconByName(this.Name);
+        if (string.IsNullOrEmpty(autoIconFile) == false)
+        {
+          Stream autoStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("WinAuth.Resources." + autoIconFile);
+          if (autoStream != null)
+          {
+            return new Bitmap(autoStream);
           }
         }
 

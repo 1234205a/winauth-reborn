@@ -41,6 +41,7 @@ namespace WinAuth
 {
 	/// <summary>
 	/// SteamClient for logging and getting/accepting/rejecting trade confirmations
+	/// Updated to use Steam IAuthenticationService and mobileconf/getlist JSON APIs.
 	/// </summary>
 	public class SteamClient : IDisposable
 	{
@@ -48,26 +49,22 @@ namespace WinAuth
 		/// URLs for all mobile services
 		/// </summary>
 		private const string COMMUNITY_DOMAIN = "steamcommunity.com";
+		private const string STORE_DOMAIN = "store.steampowered.com";
 		private const string COMMUNITY_BASE = "https://" + COMMUNITY_DOMAIN;
 		private static string WEBAPI_BASE = "https://api.steampowered.com";
-		private static string API_GETWGTOKEN = WEBAPI_BASE + "/IMobileAuthService/GetWGToken/v0001";
-		private static string API_LOGOFF = WEBAPI_BASE + "/ISteamWebUserPresenceOAuth/Logoff/v0001";
-		private static string API_LOGON = WEBAPI_BASE + "/ISteamWebUserPresenceOAuth/Logon/v0001";
-		private static string API_POLLSTATUS = WEBAPI_BASE + "/ISteamWebUserPresenceOAuth/PollStatus/v0001";
+		private static string API_GET_RSA_KEY = WEBAPI_BASE + "/IAuthenticationService/GetPasswordRSAPublicKey/v1/";
+		private static string API_BEGIN_AUTH = WEBAPI_BASE + "/IAuthenticationService/BeginAuthSessionViaCredentials/v1/";
+		private static string API_UPDATE_GUARD = WEBAPI_BASE + "/IAuthenticationService/UpdateAuthSessionWithSteamGuardCode/v1/";
+		private static string API_POLL_AUTH = WEBAPI_BASE + "/IAuthenticationService/PollAuthSessionStatus/v1/";
+		private static string API_GENERATE_ACCESS_TOKEN = WEBAPI_BASE + "/IAuthenticationService/GenerateAccessTokenForApp/v1/";
 
 		/// <summary>
-		/// Default mobile user agent
+		/// Default mobile user agents
 		/// </summary>
-		private const string USERAGENT = "Mozilla/5.0 (Linux; U; Android 4.1.1; en-us; Google Nexus 4 - 4.1.1 - API 16 - 768x1280 Build/JRO03S) AppleWebKit/534.30 (KHTML, like Gecko) Version/4.0 Mobile Safari/534.30";
-
-		/// <summary>
-		/// Regular expressions for trade confirmations
-		/// </summary>
-		private static Regex _tradesRegex = new Regex("\"mobileconf_list_entry\"(.*?)>(.*?)\"mobileconf_list_entry_sep\"", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-		private static Regex _tradeConfidRegex = new Regex(@"data-confid\s*=\s*""([^""]+)""", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-		private static Regex _tradeKeyRegex = new Regex(@"data-key\s*=\s*""([^""]+)""", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-		private static Regex _tradePlayerRegex = new Regex("\"mobileconf_list_entry_icon\"(.*?)src=\"([^\"]+)\"", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-		private static Regex _tradeDetailsRegex = new Regex("\"mobileconf_list_entry_description\".*?<div>([^<]*)</div>[^<]*<div>([^<]*)</div>[^<]*<div>([^<]*)</div>[^<]*</div>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+		private const string USERAGENT = "Dalvik/2.1.0 (Linux; U; Android 9; Valve Steam App Version/3)";
+		private const string AUTH_USERAGENT = "okhttp/4.9.2";
+		private const string MOBILE_CLIENT_VERSION = "777777 3.10.3";
+		private const string MOBILE_AUTH_COOKIE_HEADER = "mobileClient=android; mobileClientVersion=777777 3.10.3";
 
 		/// <summary>
 		/// Number of Confirmation retries
@@ -96,12 +93,36 @@ namespace WinAuth
 		private static ILogger Logger = LogManager.GetCurrentClassLogger();
 
 		/// <summary>
+		/// Ensure TLS 1.2 is enabled for Steam endpoints
+		/// </summary>
+		static SteamClient()
+		{
+			try
+			{
+				ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+			}
+			catch (Exception)
+			{
+			}
+		}
+
+		/// <summary>
+		/// Response envelope for IAuthenticationService WebAPI calls
+		/// </summary>
+		private class AuthApiResponse
+		{
+			public int EResult;
+			public string ErrorMessage;
+			public string Body;
+		}
+
+		/// <summary>
 		/// Hold the Confirmation polling data
 		/// </summary>
 		public class ConfirmationPoller
 		{
 			/// <summary>
-			/// Seconds between polls
+			/// Seconds between polls (WinAuth UI stores minutes here)
 			/// </summary>
 			public int Duration;
 
@@ -159,17 +180,17 @@ namespace WinAuth
 					return null;
 				}
 				var poller = FromJSON(JObject.Parse(json));
-				return (poller.Duration != 0 ? poller : null);
+				return (poller != null && poller.Duration != 0 ? poller : null);
 			}
 
 			/// <summary>
 			/// Create a new ConfirmationPoller from a JToken
 			/// </summary>
-			/// <param name="tokens">existing JKToken</param>
+			/// <param name="tokens">existing JToken</param>
 			/// <returns></returns>
 			public static ConfirmationPoller FromJSON(JToken tokens)
 			{
-				if (tokens == null)
+				if (tokens == null || tokens.Type == JTokenType.Null)
 				{
 					return null;
 				}
@@ -227,9 +248,24 @@ namespace WinAuth
 			public CookieContainer Cookies;
 
 			/// <summary>
-			/// Authorization token
+			/// Legacy authorization token (kept for source compatibility)
 			/// </summary>
 			public string OAuthToken;
+
+			/// <summary>
+			/// Modern Steam refresh token (JWT)
+			/// </summary>
+			public string RefreshToken;
+
+			/// <summary>
+			/// Modern Steam access token (JWT)
+			/// </summary>
+			public string AccessToken;
+
+			/// <summary>
+			/// Steam web sessionid cookie value
+			/// </summary>
+			public string SessionId;
 
 			/// <summary>
 			/// UMQ id
@@ -266,7 +302,7 @@ namespace WinAuth
 					{
 						this.FromJson(json);
 					}
-					catch (Exception )
+					catch (Exception)
 					{
 						// invalid json
 					}
@@ -278,10 +314,61 @@ namespace WinAuth
 			/// </summary>
 			public void Clear()
 			{
+				this.RefreshToken = null;
+				this.AccessToken = null;
+				this.SessionId = null;
 				this.OAuthToken = null;
 				this.UmqId = null;
 				this.Cookies = new CookieContainer();
 				this.Confirmations = null;
+			}
+
+			/// <summary>
+			/// Resolve Steam_Language cookie value from current UI culture
+			/// </summary>
+			public static string GetSteamLanguage()
+			{
+				string cultureName = System.Threading.Thread.CurrentThread.CurrentUICulture.Name ?? string.Empty;
+				if (cultureName.StartsWith("zh-TW", StringComparison.OrdinalIgnoreCase)
+					|| cultureName.StartsWith("zh-HK", StringComparison.OrdinalIgnoreCase)
+					|| cultureName.StartsWith("zh-MO", StringComparison.OrdinalIgnoreCase)
+					|| cultureName.IndexOf("Hant", StringComparison.OrdinalIgnoreCase) >= 0)
+				{
+					return "tchinese";
+				}
+				if (cultureName.StartsWith("zh", StringComparison.OrdinalIgnoreCase))
+				{
+					return "schinese";
+				}
+				return "english";
+			}
+
+			/// <summary>
+			/// Build standard Steam web cookies for community &amp; store domains
+			/// </summary>
+			public void ApplySessionCookies()
+			{
+				if (string.IsNullOrEmpty(this.SessionId) == true)
+				{
+					this.SessionId = GenerateRandomHex(32);
+				}
+
+				this.Cookies = new CookieContainer();
+
+				if (string.IsNullOrEmpty(this.SteamId) == false && string.IsNullOrEmpty(this.AccessToken) == false)
+				{
+					string loginSecure = this.SteamId + "%7C%7C" + this.AccessToken;
+					string steamLang = GetSteamLanguage();
+					string[] domains = new string[] { COMMUNITY_DOMAIN, STORE_DOMAIN };
+					foreach (string domain in domains)
+					{
+						this.Cookies.Add(new Cookie("steamLoginSecure", loginSecure, "/", domain));
+						this.Cookies.Add(new Cookie("sessionid", this.SessionId, "/", domain));
+						this.Cookies.Add(new Cookie("mobileClient", "android", "/", domain));
+						this.Cookies.Add(new Cookie("mobileClientVersion", MOBILE_CLIENT_VERSION, "/", domain));
+						this.Cookies.Add(new Cookie("Steam_Language", steamLang, "/", domain));
+					}
+				}
 			}
 
 			/// <summary>
@@ -290,16 +377,39 @@ namespace WinAuth
 			/// <returns></returns>
 			public override string ToString()
 			{
-				return "{\"steamid\":\"" + (this.SteamId ?? string.Empty) + "\","
-					+ "\"cookies\":\"" + this.Cookies.GetCookieHeader(new Uri(COMMUNITY_BASE + "/")) + "\","
-					+ "\"oauthtoken\":\"" + (this.OAuthToken ?? string.Empty) + "\","
-					// + "\"umqid\":\"" + (this.UmqId ?? string.Empty) + "\","
-					+ "\"confs\":" + (this.Confirmations != null ? this.Confirmations.ToString() : "null")
-					+ "}";
+				JObject obj = new JObject();
+				obj["steamid"] = this.SteamId ?? string.Empty;
+				obj["refreshtoken"] = this.RefreshToken ?? string.Empty;
+				obj["accesstoken"] = this.AccessToken ?? string.Empty;
+				obj["sessionid"] = this.SessionId ?? string.Empty;
+				if (this.Cookies != null)
+				{
+					try
+					{
+						obj["cookies"] = this.Cookies.GetCookieHeader(new Uri(COMMUNITY_BASE + "/"));
+					}
+					catch (Exception)
+					{
+						obj["cookies"] = string.Empty;
+					}
+				}
+				else
+				{
+					obj["cookies"] = string.Empty;
+				}
+				if (this.Confirmations != null)
+				{
+					obj["confs"] = JObject.Parse(this.Confirmations.ToString());
+				}
+				else
+				{
+					obj["confs"] = JValue.CreateNull();
+				}
+				return obj.ToString(Formatting.None);
 			}
 
 			/// <summary>
-			/// Convert json data into session 
+			/// Convert json data into session
 			/// </summary>
 			/// <param name="json"></param>
 			private void FromJson(string json)
@@ -310,8 +420,23 @@ namespace WinAuth
 				{
 					this.SteamId = token.Value<string>();
 				}
-				token = tokens.SelectToken("cookies");
+				token = tokens.SelectToken("refreshtoken");
 				if (token != null)
+				{
+					this.RefreshToken = token.Value<string>();
+				}
+				token = tokens.SelectToken("accesstoken");
+				if (token != null)
+				{
+					this.AccessToken = token.Value<string>();
+				}
+				token = tokens.SelectToken("sessionid");
+				if (token != null)
+				{
+					this.SessionId = token.Value<string>();
+				}
+				token = tokens.SelectToken("cookies");
+				if (token != null && string.IsNullOrEmpty(token.Value<string>()) == false)
 				{
 					this.Cookies = new CookieContainer();
 
@@ -324,22 +449,153 @@ namespace WinAuth
 						match = match.NextMatch();
 					}
 				}
-				token = tokens.SelectToken("oauthtoken");
-				if (token != null)
-				{
-					this.OAuthToken = token.Value<string>();
-				}
-				//token = tokens.SelectToken("umqid");
-				//if (token != null)
-				//{
-				//	this.UmqId = token.Value<string>();
-				//}
 				token = tokens.SelectToken("confs");
-				if (token != null)
+				if (token != null && token.Type != JTokenType.Null)
 				{
 					this.Confirmations = ConfirmationPoller.FromJSON(token);
 				}
+
+				// If only legacy oauthtoken existed (no modern refreshtoken or accesstoken), do not treat as logged in
+				if (string.IsNullOrEmpty(this.RefreshToken) == true && string.IsNullOrEmpty(this.AccessToken) == true)
+				{
+					this.OAuthToken = null;
+					this.Confirmations = null;
+					this.Cookies = new CookieContainer();
+					return;
+				}
+
+				if (string.IsNullOrEmpty(this.SteamId) == true && string.IsNullOrEmpty(this.RefreshToken) == false)
+				{
+					this.SteamId = GetJwtSubject(this.RefreshToken);
+				}
+				if (string.IsNullOrEmpty(this.SteamId) == true && string.IsNullOrEmpty(this.AccessToken) == false)
+				{
+					this.SteamId = GetJwtSubject(this.AccessToken);
+				}
+
+				if (string.IsNullOrEmpty(this.SteamId) == false && string.IsNullOrEmpty(this.AccessToken) == false)
+				{
+					ApplySessionCookies();
+				}
 			}
+
+			/// <summary>
+			/// Generate a random hex string of the specified length
+			/// </summary>
+			private static string GenerateRandomHex(int digits)
+			{
+				byte[] buffer = new byte[(digits + 1) / 2];
+				using (var rng = new RNGCryptoServiceProvider())
+				{
+					rng.GetBytes(buffer);
+				}
+				string hex = BitConverter.ToString(buffer).Replace("-", string.Empty);
+				return hex.Length > digits ? hex.Substring(0, digits) : hex;
+			}
+		}
+
+		/// <summary>
+		/// Decode the payload segment of a JWT into a JObject
+		/// </summary>
+		public static JObject ParseJwtPayload(string token)
+		{
+			if (string.IsNullOrEmpty(token) == true)
+			{
+				return null;
+			}
+			try
+			{
+				string[] parts = token.Split('.');
+				if (parts.Length < 2)
+				{
+					return null;
+				}
+				string base64 = parts[1].Replace('-', '+').Replace('_', '/');
+				int mod4 = base64.Length % 4;
+				if (mod4 > 0)
+				{
+					base64 += new string('=', 4 - mod4);
+				}
+				byte[] bytes = Convert.FromBase64String(base64);
+				string json = Encoding.UTF8.GetString(bytes);
+				return JObject.Parse(json);
+			}
+			catch (Exception)
+			{
+				return null;
+			}
+		}
+
+		/// <summary>
+		/// Get JWT expiration time (Unix seconds) or 0 on failure
+		/// </summary>
+		public static long GetJwtExpiry(string token)
+		{
+			JObject payload = ParseJwtPayload(token);
+			if (payload == null)
+			{
+				return 0;
+			}
+			JToken exp = payload["exp"];
+			if (exp == null)
+			{
+				return 0;
+			}
+			try
+			{
+				return exp.Value<long>();
+			}
+			catch (Exception)
+			{
+				return 0;
+			}
+		}
+
+		/// <summary>
+		/// Get JWT subject (SteamID) or null on failure
+		/// </summary>
+		public static string GetJwtSubject(string token)
+		{
+			JObject payload = ParseJwtPayload(token);
+			if (payload == null)
+			{
+				return null;
+			}
+			JToken sub = payload["sub"];
+			return sub != null ? sub.Value<string>() : null;
+		}
+
+		/// <summary>
+		/// Get current UTC Unix timestamp in seconds
+		/// </summary>
+		private static long GetCurrentUnixSeconds()
+		{
+			return (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+		}
+
+		/// <summary>
+		/// Return true if JWT is empty, unparseable, or expiring within skewSeconds
+		/// </summary>
+		public static bool IsTokenExpired(string token, int skewSeconds = 60)
+		{
+			if (string.IsNullOrEmpty(token) == true)
+			{
+				return true;
+			}
+			long exp = GetJwtExpiry(token);
+			if (exp <= 0)
+			{
+				return true;
+			}
+			return (GetCurrentUnixSeconds() + skewSeconds) >= exp;
+		}
+
+		/// <summary>
+		/// Return true if refresh token is expired or will expire within 24 hours
+		/// </summary>
+		public static bool IsRefreshTokenNearExpiry(string token)
+		{
+			return IsTokenExpired(token, 24 * 60 * 60);
 		}
 
 		/// <summary>
@@ -363,16 +619,6 @@ namespace WinAuth
 		/// Current authenticator
 		/// </summary>
 		public SteamAuthenticator Authenticator;
-
-		/// <summary>
-		/// Saved Html from GetConfirmations used as template for GetDetails
-		/// </summary>
-		private string ConfirmationsHtml;
-
-		/// <summary>
-		/// Query string from GetConfirmations used in GetDetails
-		/// </summary>
-		private string ConfirmationsQuery;
 
 #if NETFX_4
 		/// <summary>
@@ -495,16 +741,18 @@ namespace WinAuth
 		}
 
 		/// <summary>
-		/// Check if user is logged in
+		/// Check if user is logged in with a modern Steam token
 		/// </summary>
 		/// <returns></returns>
 		public bool IsLoggedIn()
 		{
-			return (this.Session != null && string.IsNullOrEmpty(this.Session.OAuthToken) == false);
+			return (this.Session != null
+				&& string.IsNullOrEmpty(this.Session.SteamId) == false
+				&& (string.IsNullOrEmpty(this.Session.RefreshToken) == false || string.IsNullOrEmpty(this.Session.AccessToken) == false));
 		}
 
 		/// <summary>
-		/// Login to Steam using credentials and optional captcha
+		/// Login to Steam using IAuthenticationService credentials flow
 		/// </summary>
 		/// <param name="username"></param>
 		/// <param name="password"></param>
@@ -513,157 +761,346 @@ namespace WinAuth
 		/// <returns>true if successful</returns>
 		public bool Login(string username, string password, string captchaId = null, string captchaText = null)
 		{
-			// clear error
+			this.InvalidLogin = false;
+			this.RequiresCaptcha = false;
+			this.CaptchaId = null;
+			this.CaptchaUrl = null;
+			this.RequiresEmailAuth = false;
+			this.EmailDomain = null;
+			this.Requires2FA = false;
 			this.Error = null;
 
-			var data = new NameValueCollection();
-			string response;
-
-			if (this.IsLoggedIn() == false)
+			if (this.IsLoggedIn() == true)
 			{
-				// get session
-				if (this.Session.Cookies.Count == 0)
-				{
-					// .Net3.5 has a bug in CookieContainer that prepends a "." to the domain, i.e. ".steamcommunity.com"
-					var cookieuri = new Uri(COMMUNITY_BASE + "/");
-					this.Session.Cookies.Add(cookieuri, new Cookie("mobileClientVersion", "3067969+%282.1.3%29"));
-					this.Session.Cookies.Add(cookieuri, new Cookie("mobileClient", "android"));
-					this.Session.Cookies.Add(cookieuri, new Cookie("steamid", ""));
-					this.Session.Cookies.Add(cookieuri, new Cookie("steamLogin", ""));
-					this.Session.Cookies.Add(cookieuri, new Cookie("Steam_Language", "english"));
-					this.Session.Cookies.Add(cookieuri, new Cookie("dob", ""));
-
-					NameValueCollection headers = new NameValueCollection();
-					headers.Add("X-Requested-With", "com.valvesoftware.android.steam.community");
-
-					response = GetString(COMMUNITY_BASE + "/mobilelogin?oauth_client_id=DE45CD61&oauth_scope=read_profile%20write_profile%20read_client%20write_client", "GET", null, headers);
-				}
-
-				// Steam strips any non-ascii chars from username and password
-				username = Regex.Replace(username, @"[^\u0000-\u007F]", string.Empty);
-				password = Regex.Replace(password, @"[^\u0000-\u007F]", string.Empty);
-
-				// get the user's RSA key
-				data.Add("username", username);
-				response = GetString(COMMUNITY_BASE + "/mobilelogin/getrsakey", "POST", data);
-				var rsaresponse = JObject.Parse(response);
-				if (rsaresponse.SelectToken("success").Value<bool>() != true)
-				{
-					this.InvalidLogin = true;
-					this.Error = "Unknown username";
-					return false;
-				}
-
-				// encrypt password with RSA key
-				RNGCryptoServiceProvider random = new RNGCryptoServiceProvider();
-				string encryptedPassword64;
-				using (var rsa = new RSACryptoServiceProvider())
-				{
-					var passwordBytes = Encoding.ASCII.GetBytes(password);
-					var p = rsa.ExportParameters(false);
-					p.Exponent = StringToByteArray(rsaresponse.SelectToken("publickey_exp").Value<string>());
-					p.Modulus = StringToByteArray(rsaresponse.SelectToken("publickey_mod").Value<string>());
-					rsa.ImportParameters(p);
-					byte[] encryptedPassword = rsa.Encrypt(passwordBytes, false);
-					encryptedPassword64 = Convert.ToBase64String(encryptedPassword);
-				}
-
-				// login request
-				data = new NameValueCollection();
-				data.Add("password", encryptedPassword64);
-				data.Add("username", username);
-				data.Add("twofactorcode", this.Authenticator.CurrentCode);
-				//data.Add("emailauth", string.Empty);
-				data.Add("loginfriendlyname", "#login_emailauth_friendlyname_mobile");
-				data.Add("captchagid", (string.IsNullOrEmpty(captchaId) == false ? captchaId : "-1"));
-				data.Add("captcha_text", (string.IsNullOrEmpty(captchaText) == false ? captchaText : "enter above characters"));
-				//data.Add("emailsteamid", (string.IsNullOrEmpty(emailcode) == false ? this.SteamId ?? string.Empty : string.Empty));
-				data.Add("rsatimestamp", rsaresponse.SelectToken("timestamp").Value<string>());
-				data.Add("remember_login", "false");
-				data.Add("oauth_client_id", "DE45CD61");
-				data.Add("oauth_scope", "read_profile write_profile read_client write_client");
-				data.Add("donotache", new DateTime().ToUniversalTime().Subtract(new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds.ToString());
-				response = GetString(COMMUNITY_BASE + "/mobilelogin/dologin/", "POST", data);
-				Dictionary<string, object> loginresponse = JsonConvert.DeserializeObject<Dictionary<string, object>>(response);
-
-				if (loginresponse.ContainsKey("emailsteamid") == true)
-				{
-					this.Session.SteamId = loginresponse["emailsteamid"] as string;
-				}
-
-				this.InvalidLogin = false;
-				this.RequiresCaptcha = false;
-				this.CaptchaId = null;
-				this.CaptchaUrl = null;
-				this.RequiresEmailAuth = false;
-				this.EmailDomain = null;
-				this.Requires2FA = false;
-
-				if (loginresponse.ContainsKey("login_complete") == false || (bool)loginresponse["login_complete"] == false || loginresponse.ContainsKey("oauth") == false)
-				{
-					this.InvalidLogin = true;
-
-					// require captcha
-					if (loginresponse.ContainsKey("captcha_needed") == true && (bool)loginresponse["captcha_needed"] == true)
-					{
-						this.RequiresCaptcha = true;
-						this.CaptchaId = (string)loginresponse["captcha_gid"];
-						this.CaptchaUrl = COMMUNITY_BASE + "/public/captcha.php?gid=" + this.CaptchaId;
-					}
-
-					// require email auth
-					if (loginresponse.ContainsKey("emailauth_needed") == true && (bool)loginresponse["emailauth_needed"] == true)
-					{
-						if (loginresponse.ContainsKey("emaildomain") == true)
-						{
-							var emaildomain = (string)loginresponse["emaildomain"];
-							if (string.IsNullOrEmpty(emaildomain) == false)
-							{
-								this.EmailDomain = emaildomain;
-							}
-						}
-						this.RequiresEmailAuth = true;
-					}
-
-					// require email auth
-					if (loginresponse.ContainsKey("requires_twofactor") == true && (bool)loginresponse["requires_twofactor"] == true)
-					{
-						this.Requires2FA = true;
-					}
-
-					if (loginresponse.ContainsKey("message") == true)
-					{
-						this.Error = (string)loginresponse["message"];
-					}
-
-					return false;
-				}
-
-				// get the OAuth token
-				string oauth = (string)loginresponse["oauth"];
-				var oauthjson = JObject.Parse(oauth);
-				this.Session.OAuthToken = oauthjson.SelectToken("oauth_token").Value<string>();
-				if (oauthjson.SelectToken("steamid") != null)
-				{
-					this.Session.SteamId = oauthjson.SelectToken("steamid").Value<string>();
-				}
-
-				//// perform UMQ login
-				//data.Clear();
-				//data.Add("access_token", this.Session.OAuthToken);
-				//response = GetString(API_LOGON, "POST", data);
-				//loginresponse = JsonConvert.DeserializeObject<Dictionary<string, object>>(response);
-				//if (loginresponse.ContainsKey("umqid") == true)
-				//{
-				//	this.Session.UmqId = (string)loginresponse["umqid"];
-				//	if (loginresponse.ContainsKey("message") == true)
-				//	{
-				//		this.Session.MessageId = Convert.ToInt32(loginresponse["message"]);
-				//	}
-				//}
+				return true;
 			}
 
-			return true;
+			if (string.IsNullOrEmpty(username) == true || string.IsNullOrEmpty(password) == true)
+			{
+				this.InvalidLogin = true;
+				this.Error = "Incorrect Login";
+				return false;
+			}
+
+			// Sync clock with Steam before generating TOTP code
+			if (this.Authenticator != null)
+			{
+				try
+				{
+					this.Authenticator.Sync();
+				}
+				catch (Exception)
+				{
+				}
+			}
+
+			// Step 1: Get RSA public key
+			NameValueCollection rsaQuery = new NameValueCollection();
+			rsaQuery.Add("account_name", username);
+			rsaQuery.Add("origin", "SteamMobile");
+
+			AuthApiResponse rsaApiResp;
+			try
+			{
+				rsaApiResp = AuthApiRequest(API_GET_RSA_KEY, "GET", rsaQuery);
+			}
+			catch (Exception ex)
+			{
+				this.InvalidLogin = true;
+				this.Error = "获取 Steam RSA 公钥失败: " + ex.Message;
+				return false;
+			}
+
+			if (rsaApiResp.EResult != 1 || string.IsNullOrEmpty(rsaApiResp.Body) == true)
+			{
+				this.InvalidLogin = true;
+				this.Error = "获取 Steam RSA 公钥失败 (EResult " + rsaApiResp.EResult + ")"
+					+ (string.IsNullOrEmpty(rsaApiResp.ErrorMessage) == false ? ": " + rsaApiResp.ErrorMessage : string.Empty);
+				return false;
+			}
+
+			string publicMod;
+			string publicExp;
+			string timestampStr;
+			try
+			{
+				JObject rsaJson = JObject.Parse(rsaApiResp.Body);
+				JToken rsaBody = rsaJson["response"];
+				if (rsaBody == null || rsaBody["publickey_mod"] == null || rsaBody["publickey_exp"] == null || rsaBody["timestamp"] == null)
+				{
+					this.InvalidLogin = true;
+					this.Error = "获取 Steam RSA 公钥失败: 响应缺少字段";
+					return false;
+				}
+				publicMod = rsaBody["publickey_mod"].Value<string>();
+				publicExp = rsaBody["publickey_exp"].Value<string>();
+				timestampStr = rsaBody["timestamp"].Value<string>();
+			}
+			catch (Exception ex)
+			{
+				this.InvalidLogin = true;
+				this.Error = "解析 Steam RSA 公钥失败: " + ex.Message;
+				return false;
+			}
+
+			// Step 2: Encrypt password using RSA PKCS#1 v1.5
+			string encryptedPassword64;
+			using (var rsa = new RSACryptoServiceProvider())
+			{
+				byte[] passwordBytes = Encoding.UTF8.GetBytes(password);
+				RSAParameters p = rsa.ExportParameters(false);
+				p.Exponent = StringToByteArray(publicExp);
+				p.Modulus = StringToByteArray(publicMod);
+				rsa.ImportParameters(p);
+				byte[] encryptedPassword = rsa.Encrypt(passwordBytes, false);
+				encryptedPassword64 = Convert.ToBase64String(encryptedPassword);
+			}
+
+			// Step 3: BeginAuthSessionViaCredentials
+			JObject beginPayload = new JObject();
+			beginPayload["account_name"] = username;
+			beginPayload["encrypted_password"] = encryptedPassword64;
+			beginPayload["encryption_timestamp"] = Convert.ToUInt64(timestampStr);
+			beginPayload["remember_login"] = true;
+			beginPayload["persistence"] = 1;
+			beginPayload["website_id"] = "Mobile";
+
+			JObject deviceDetails = new JObject();
+			deviceDetails["device_friendly_name"] = "Galaxy S25";
+			deviceDetails["platform_type"] = 3;
+			deviceDetails["os_type"] = -500;
+			deviceDetails["gaming_device_type"] = 528;
+			beginPayload["device_details"] = deviceDetails;
+
+			NameValueCollection beginForm = new NameValueCollection();
+			beginForm.Add("input_json", beginPayload.ToString(Formatting.None));
+
+			AuthApiResponse beginApiResp;
+			try
+			{
+				beginApiResp = AuthApiRequest(API_BEGIN_AUTH, "POST", beginForm);
+			}
+			catch (Exception ex)
+			{
+				this.InvalidLogin = true;
+				this.Error = "Steam 登录请求失败: " + ex.Message;
+				return false;
+			}
+
+			if (beginApiResp.EResult == 5)
+			{
+				this.InvalidLogin = true;
+				this.Error = "Incorrect Login";
+				return false;
+			}
+			if (beginApiResp.EResult == 84)
+			{
+				this.InvalidLogin = true;
+				this.Error = "Steam 登录尝试过于频繁，请稍后再试 (EResult 84)";
+				return false;
+			}
+			if (beginApiResp.EResult != 1 || string.IsNullOrEmpty(beginApiResp.Body) == true)
+			{
+				this.InvalidLogin = true;
+				this.Error = "Steam 登录失败 (EResult " + beginApiResp.EResult + ")"
+					+ (string.IsNullOrEmpty(beginApiResp.ErrorMessage) == false ? ": " + beginApiResp.ErrorMessage : string.Empty);
+				return false;
+			}
+
+			string clientId;
+			string requestId;
+			string steamId;
+			double interval = 5.0;
+			bool hasDeviceCode = false;
+			bool hasNone = false;
+			bool hasEmail = false;
+			try
+			{
+				JObject beginJson = JObject.Parse(beginApiResp.Body);
+				JToken resp = beginJson["response"];
+				if (resp == null || resp["client_id"] == null || resp["request_id"] == null)
+				{
+					this.InvalidLogin = true;
+					this.Error = "Steam 登录响应缺少会话字段";
+					return false;
+				}
+				clientId = resp["client_id"].Value<string>();
+				requestId = resp["request_id"].Value<string>();
+				steamId = resp["steamid"] != null ? resp["steamid"].Value<string>() : string.Empty;
+				if (resp["interval"] != null)
+				{
+					interval = resp["interval"].Value<double>();
+				}
+				JArray allowed = resp["allowed_confirmations"] as JArray;
+				if (allowed != null)
+				{
+					foreach (JToken c in allowed)
+					{
+						JToken typeToken = c["confirmation_type"];
+						if (typeToken == null)
+						{
+							continue;
+						}
+						int cType = typeToken.Value<int>();
+						if (cType == 1)
+						{
+							hasNone = true;
+						}
+						else if (cType == 2 || cType == 5)
+						{
+							hasEmail = true;
+						}
+						else if (cType == 3)
+						{
+							hasDeviceCode = true;
+						}
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				this.InvalidLogin = true;
+				this.Error = "解析 Steam 登录响应失败: " + ex.Message;
+				return false;
+			}
+
+			// Step 4: Submit Steam Guard mobile code if required
+			if (hasDeviceCode == true)
+			{
+				string code = this.Authenticator != null ? this.Authenticator.CurrentCode : string.Empty;
+				if (string.IsNullOrEmpty(code) == true)
+				{
+					this.Requires2FA = true;
+					this.Error = "无法生成 Steam 手机令牌动态码";
+					return false;
+				}
+
+				JObject guardPayload = new JObject();
+				guardPayload["client_id"] = clientId;
+				guardPayload["steamid"] = steamId;
+				guardPayload["code"] = code;
+				guardPayload["code_type"] = 3;
+
+				NameValueCollection guardForm = new NameValueCollection();
+				guardForm.Add("input_json", guardPayload.ToString(Formatting.None));
+
+				AuthApiResponse guardResp;
+				try
+				{
+					guardResp = AuthApiRequest(API_UPDATE_GUARD, "POST", guardForm);
+				}
+				catch (Exception ex)
+				{
+					this.Error = "提交 Steam 手机令牌验证码失败: " + ex.Message;
+					return false;
+				}
+
+				if (guardResp.EResult == 88 || guardResp.EResult == 89)
+				{
+					this.Requires2FA = true;
+					this.Error = "Steam 手机令牌验证码不匹配，请检查系统时间或确认此令牌属于该账号";
+					return false;
+				}
+				if (guardResp.EResult != 1)
+				{
+					this.Error = "提交 Steam 手机令牌验证码失败 (EResult " + guardResp.EResult + ")"
+						+ (string.IsNullOrEmpty(guardResp.ErrorMessage) == false ? ": " + guardResp.ErrorMessage : string.Empty);
+					return false;
+				}
+			}
+			else if (hasNone == false)
+			{
+				if (hasEmail == true)
+				{
+					this.RequiresEmailAuth = true;
+					this.Error = "该账号未绑定此手机令牌，Steam 要求邮箱验证码";
+					return false;
+				}
+			}
+
+			// Step 5: Poll auth session status for refresh/access tokens
+			int pollDelayMs = (int)(interval * 1000.0);
+			if (pollDelayMs < 1000)
+			{
+				pollDelayMs = 1000;
+			}
+			else if (pollDelayMs > 5000)
+			{
+				pollDelayMs = 5000;
+			}
+
+			for (int attempt = 0; attempt < 5; attempt++)
+			{
+				if (attempt > 0)
+				{
+					Thread.Sleep(pollDelayMs);
+				}
+
+				JObject pollPayload = new JObject();
+				pollPayload["client_id"] = clientId;
+				pollPayload["request_id"] = requestId;
+
+				NameValueCollection pollForm = new NameValueCollection();
+				pollForm.Add("input_json", pollPayload.ToString(Formatting.None));
+
+				AuthApiResponse pollResp;
+				try
+				{
+					pollResp = AuthApiRequest(API_POLL_AUTH, "POST", pollForm);
+				}
+				catch (Exception ex)
+				{
+					this.Error = "轮询 Steam 登录状态失败: " + ex.Message;
+					return false;
+				}
+
+				if (pollResp.EResult != 1)
+				{
+					this.Error = "轮询 Steam 登录状态失败 (EResult " + pollResp.EResult + ")"
+						+ (string.IsNullOrEmpty(pollResp.ErrorMessage) == false ? ": " + pollResp.ErrorMessage : string.Empty);
+					return false;
+				}
+
+				if (string.IsNullOrEmpty(pollResp.Body) == true)
+				{
+					continue;
+				}
+
+				JObject pollJson = JObject.Parse(pollResp.Body);
+				JToken resp = pollJson["response"];
+				if (resp == null)
+				{
+					continue;
+				}
+
+				JToken newClientId = resp["new_client_id"];
+				if (newClientId != null && string.IsNullOrEmpty(newClientId.Value<string>()) == false)
+				{
+					clientId = newClientId.Value<string>();
+				}
+
+				string refreshToken = resp["refresh_token"] != null ? resp["refresh_token"].Value<string>() : null;
+				string accessToken = resp["access_token"] != null ? resp["access_token"].Value<string>() : null;
+
+				if (string.IsNullOrEmpty(refreshToken) == false)
+				{
+					this.Session.RefreshToken = refreshToken;
+					this.Session.AccessToken = accessToken;
+					this.Session.SteamId = string.IsNullOrEmpty(steamId) == false ? steamId : GetJwtSubject(refreshToken);
+					this.Session.OAuthToken = null;
+
+					if (string.IsNullOrEmpty(this.Session.AccessToken) == true)
+					{
+						Refresh();
+					}
+
+					this.Session.ApplySessionCookies();
+					return true;
+				}
+			}
+
+			this.Error = "Steam 登录超时，未能获取到会话令牌";
+			return false;
 		}
 
 		/// <summary>
@@ -671,102 +1108,77 @@ namespace WinAuth
 		/// </summary>
 		public void Logout()
 		{
-			if (string.IsNullOrEmpty(this.Session.OAuthToken) == false)
-			{
-				PollConfirmationsStop();
-
-				if (string.IsNullOrEmpty(this.Session.UmqId) == false)
-				{
-					var data = new NameValueCollection();
-					data.Add("access_token", this.Session.OAuthToken);
-					data.Add("umqid", this.Session.UmqId);
-					GetString(API_LOGOFF, "POST", data);
-				}
-			}
-
+			PollConfirmationsStop();
 			Clear();
 		}
 
 		/// <summary>
-		/// Refresh the login session cookies from the OAuth code
+		/// Refresh the login session access token (and optionally refresh token) via IAuthenticationService
 		/// </summary>
 		/// <returns>true if successful</returns>
 		public bool Refresh()
 		{
 			try
 			{
-				var data = new NameValueCollection();
-				data.Add("access_token", this.Session.OAuthToken);
-				string response = GetString(API_GETWGTOKEN, "POST", data);
-				if (string.IsNullOrEmpty(response) == true)
+				if (this.Session == null || string.IsNullOrEmpty(this.Session.RefreshToken) == true)
+				{
+					return false;
+				}
+				if (IsTokenExpired(this.Session.RefreshToken, 30) == true)
 				{
 					return false;
 				}
 
-				var json = JObject.Parse(response);
-				var token = json.SelectToken("response.token");
-				if (token == null)
+				if (string.IsNullOrEmpty(this.Session.SteamId) == true)
+				{
+					this.Session.SteamId = GetJwtSubject(this.Session.RefreshToken);
+				}
+				if (string.IsNullOrEmpty(this.Session.SteamId) == true)
 				{
 					return false;
 				}
 
-				var cookieuri = new Uri(COMMUNITY_BASE + "/");
-				this.Session.Cookies.Add(cookieuri, new Cookie("steamLogin", this.Session.SteamId + "||" + token.Value<string>()));
+				bool allowRenewal = IsRefreshTokenNearExpiry(this.Session.RefreshToken);
 
-				token = json.SelectToken("response.token_secure");
-				if (token == null)
+				NameValueCollection form = new NameValueCollection();
+				form.Add("refresh_token", this.Session.RefreshToken);
+				form.Add("steamid", this.Session.SteamId);
+				form.Add("renewal_type", allowRenewal ? "1" : "0");
+
+				AuthApiResponse apiResp = AuthApiRequest(API_GENERATE_ACCESS_TOKEN, "POST", form);
+				if (apiResp.EResult != 1 || string.IsNullOrEmpty(apiResp.Body) == true)
 				{
 					return false;
 				}
-				this.Session.Cookies.Add(cookieuri, new Cookie("steamLoginSecure", this.Session.SteamId + "||" + token.Value<string>()));
 
-				// perform UMQ login
-				//response = GetString(API_LOGON, "POST", data);
-				//var loginresponse = JsonConvert.DeserializeObject<Dictionary<string, object>>(response);
-				//if (loginresponse.ContainsKey("umqid") == true)
-				//{
-				//	this.Session.UmqId = (string)loginresponse["umqid"];
-				//	if (loginresponse.ContainsKey("message") == true)
-				//	{
-				//		this.Session.MessageId = Convert.ToInt32(loginresponse["message"]);
-				//	}
-				//}
+				JObject json = JObject.Parse(apiResp.Body);
+				JToken resp = json["response"];
+				if (resp == null)
+				{
+					return false;
+				}
 
+				string newAccessToken = resp["access_token"] != null ? resp["access_token"].Value<string>() : null;
+				if (string.IsNullOrEmpty(newAccessToken) == true)
+				{
+					return false;
+				}
+
+				this.Session.AccessToken = newAccessToken;
+
+				string newRefreshToken = resp["refresh_token"] != null ? resp["refresh_token"].Value<string>() : null;
+				if (string.IsNullOrEmpty(newRefreshToken) == false)
+				{
+					this.Session.RefreshToken = newRefreshToken;
+				}
+
+				this.Session.ApplySessionCookies();
 				return true;
 			}
 			catch (Exception)
 			{
 				return false;
 			}
-		}
-
-		/// <summary>
-		/// Perform a UMQ login
-		/// </summary>
-		/// <returns></returns>
-		private bool UmqLogin()
-		{
-			if (IsLoggedIn() == false)
-			{
-				return false;
-			}
-
-			var data = new NameValueCollection();
-			data.Add("access_token", this.Session.OAuthToken);
-			var response = GetString(API_LOGON, "POST", data);
-			var loginresponse = JsonConvert.DeserializeObject<Dictionary<string, object>>(response);
-			if (loginresponse.ContainsKey("umqid") == true)
-			{
-				this.Session.UmqId = (string)loginresponse["umqid"];
-				if (loginresponse.ContainsKey("message") == true)
-				{
-					this.Session.MessageId = Convert.ToInt32(loginresponse["message"]);
-				}
-
-				return true;
-			}
-
-			return false;
 		}
 
 		/// <summary>
@@ -782,6 +1194,7 @@ namespace WinAuth
 		/// </summary>
 		/// <param name="sender"></param>
 		/// <param name="message">error message</param>
+		/// <param name="action">polling action</param>
 		/// <param name="ex">optional exception</param>
 		public delegate void ConfirmationErrorDelegate(object sender, string message, PollerAction action, Exception ex);
 
@@ -819,7 +1232,7 @@ namespace WinAuth
 				_pollerCancellation = null;
 			}
 			this.Session.Confirmations = null;
-	}
+		}
 
 		/// <summary>
 		/// Start a new poller
@@ -834,10 +1247,6 @@ namespace WinAuth
 				return;
 			}
 
-			if (this.Session.Confirmations == null)
-			{
-				this.Session.Confirmations = new ConfirmationPoller();
-			}
 			this.Session.Confirmations = poller;
 
 			_pollerCancellation = new CancellationTokenSource();
@@ -851,22 +1260,6 @@ namespace WinAuth
 		/// <param name="cancel"></param>
 		public async void PollConfirmations(CancellationToken cancel)
 		{
-			//lock (this.Session.Confirmations)
-			//{
-			//	if (this.Session.Confirmations.Ids == null)
-			//	{
-			//		try
-			//		{
-			//			// this will update the session
-			//			GetConfirmations();
-			//		}
-			//		catch (InvalidSteamRequestException)
-			//		{
-			//			// ignore in case of Steam timeout
-			//		}
-			//	}
-			//}
-
 			try
 			{
 				int retryCount = 0;
@@ -874,27 +1267,9 @@ namespace WinAuth
 				{
 					try
 					{
-						//List<string> currentIds;
-						//lock (this.Session.Confirmations)
-						//{
-						//	currentIds = this.Session.Confirmations.Ids;
-						//}
-
 						var confs = GetConfirmations();
 
-						// check for new ids
-						//List<string> newIds;
-						//if (currentIds == null)
-						//{
-						//	newIds = confs.Select(t => t.Id).ToList();
-						//}
-						//else
-						//{
-						//	newIds = confs.Select(t => t.Id).Except(currentIds).ToList();
-						//}
-
-						// fire events if subscriber
-						if (ConfirmationEvent != null /* && newIds.Count() != 0 */)
+						if (ConfirmationEvent != null)
 						{
 							var rand = new Random();
 							foreach (var conf in confs)
@@ -909,7 +1284,7 @@ namespace WinAuth
 								ConfirmationEvent(this, conf, this.Session.Confirmations.Action);
 
 								// Issue#339: add a delay for any autoconfs or notifications
-								var delay = CONFIRMATION_EVENT_DELAY + rand.Next(CONFIRMATION_EVENT_DELAY/2); // delay is 100%-150% of CONFIRMATION_EVENT_DELAY
+								var delay = CONFIRMATION_EVENT_DELAY + rand.Next(CONFIRMATION_EVENT_DELAY / 2);
 								var duration = (int)DateTime.Now.Subtract(start).TotalMilliseconds;
 								if (delay > duration)
 								{
@@ -929,7 +1304,10 @@ namespace WinAuth
 						retryCount++;
 						if (retryCount >= ConfirmationPollerRetries)
 						{
-							ConfirmationErrorEvent(this, "Failed to read confirmations", this.Session.Confirmations.Action, ex);
+							if (ConfirmationErrorEvent != null)
+							{
+								ConfirmationErrorEvent(this, "Failed to read confirmations", this.Session.Confirmations.Action, ex);
+							}
 						}
 						else
 						{
@@ -964,7 +1342,6 @@ namespace WinAuth
 		/// </summary>
 		protected void PollConfirmationsStop()
 		{
-			// kill any existing poller
 			if (_pollerCancellation != null)
 			{
 				_pollerCancellation.Set();
@@ -986,15 +1363,7 @@ namespace WinAuth
 				return;
 			}
 
-			if (this.Session.Confirmations == null)
-			{
-				this.Session.Confirmations = new ConfirmationPoller();
-			}
 			this.Session.Confirmations = poller;
-
-			//_pollerCancellation = new CancellationTokenSource();
-			//var token = _pollerCancellation.Token;
-			//Task.Factory.StartNew(() => PollConfirmations(token), token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
 			_pollerCancellation = new ManualResetEvent(false);
 			var thread = new Thread(new ParameterizedThreadStart(PollConfirmations));
@@ -1005,7 +1374,7 @@ namespace WinAuth
 		/// <summary>
 		/// Confirmation polling task
 		/// </summary>
-		/// <param name="cancel"></param>
+		/// <param name="p1"></param>
 		public void PollConfirmations(object p1)
 		{
 			ManualResetEvent cancel = (ManualResetEvent)p1;
@@ -1015,12 +1384,10 @@ namespace WinAuth
 				{
 					try
 					{
-						// this will update the session
 						GetConfirmations();
 					}
 					catch (InvalidSteamRequestException)
 					{
-						// ignore in case of Steam timeout
 					}
 				}
 			}
@@ -1040,7 +1407,6 @@ namespace WinAuth
 
 						var confs = GetConfirmations();
 
-						// check for new ids
 						List<string> newIds;
 						if (currentIds == null)
 						{
@@ -1051,7 +1417,6 @@ namespace WinAuth
 							newIds = confs.Select(t => t.Id).Except(currentIds).ToList();
 						}
 
-						// fire events if subscriber
 						if (ConfirmationEvent != null && newIds.Count() != 0)
 						{
 							foreach (var confId in newIds)
@@ -1071,11 +1436,13 @@ namespace WinAuth
 						retryCount++;
 						if (retryCount >= ConfirmationPollerRetries)
 						{
-							ConfirmationErrorEvent(this, "Failed to read confirmations", this.Session.Confirmations.Action, ex);
+							if (ConfirmationErrorEvent != null)
+							{
+								ConfirmationErrorEvent(this, "Failed to read confirmations", this.Session.Confirmations.Action, ex);
+							}
 						}
 						else
 						{
-							// try and reset the session
 							try
 							{
 								this.Refresh();
@@ -1092,11 +1459,138 @@ namespace WinAuth
 #endif
 
 		/// <summary>
-		/// Get the current trade Confirmations
+		/// Ensure access token is valid and cookies are populated
+		/// </summary>
+		private void EnsureValidAccessToken()
+		{
+			if (this.IsLoggedIn() == false)
+			{
+				throw new InvalidSteamRequestException("Session expired");
+			}
+
+			if (IsTokenExpired(this.Session.AccessToken, 60) == true)
+			{
+				if (Refresh() == false)
+				{
+					throw new InvalidSteamRequestException("Session expired");
+				}
+			}
+			else
+			{
+				this.Session.ApplySessionCookies();
+			}
+		}
+
+		/// <summary>
+		/// Parse JSON response from mobileconf/getlist into Confirmation objects
+		/// </summary>
+		public static List<Confirmation> ParseConfirmationsJson(string json)
+		{
+			if (string.IsNullOrEmpty(json) == true)
+			{
+				throw new InvalidSteamRequestException("Empty response from Steam confirmations endpoint");
+			}
+
+			JObject root;
+			try
+			{
+				root = JObject.Parse(json);
+			}
+			catch (Exception ex)
+			{
+				throw new InvalidSteamRequestException("Invalid JSON from Steam confirmations endpoint: " + ex.Message, ex);
+			}
+
+			bool needAuth = root["needauth"] != null && root["needauth"].Value<bool>() == true;
+			bool success = root["success"] != null && root["success"].Value<bool>() == true;
+			if (needAuth == true)
+			{
+				throw new InvalidSteamRequestException("Steam session requires re-authentication");
+			}
+			if (success == false)
+			{
+				string msg = root["message"] != null ? root["message"].Value<string>() : "Failed to fetch confirmations";
+				throw new InvalidSteamRequestException(msg);
+			}
+
+			List<Confirmation> trades = new List<Confirmation>();
+			JArray confArray = root["conf"] as JArray;
+			if (confArray != null)
+			{
+				DateTime epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+				foreach (JToken item in confArray)
+				{
+					Confirmation trade = new Confirmation();
+					trade.Id = item["id"] != null ? item["id"].Value<string>() : string.Empty;
+					trade.Key = item["nonce"] != null ? item["nonce"].Value<string>() : string.Empty;
+					trade.Image = item["icon"] != null ? item["icon"].Value<string>() : string.Empty;
+
+					string headline = item["headline"] != null ? item["headline"].Value<string>() : null;
+					string typeName = item["type_name"] != null ? item["type_name"].Value<string>() : null;
+					trade.Details = string.IsNullOrEmpty(headline) == false ? headline : (typeName ?? string.Empty);
+
+					JArray summary = item["summary"] as JArray;
+					if (summary != null && summary.Count > 0)
+					{
+						List<string> lines = new List<string>();
+						foreach (JToken s in summary)
+						{
+							string text = s.Value<string>();
+							if (string.IsNullOrEmpty(text) == false)
+							{
+								lines.Add(text);
+							}
+						}
+						trade.Traded = string.Join(" / ", lines.ToArray());
+					}
+					else
+					{
+						trade.Traded = string.Empty;
+					}
+
+					if (item["creation_time"] != null)
+					{
+						try
+						{
+							long unix = item["creation_time"].Value<long>();
+							trade.When = epoch.AddSeconds(unix).ToLocalTime().ToString("g");
+						}
+						catch (Exception)
+						{
+							trade.When = string.Empty;
+						}
+					}
+					else
+					{
+						trade.When = string.Empty;
+					}
+
+					trades.Add(trade);
+				}
+			}
+
+			return trades;
+		}
+
+		/// <summary>
+		/// Get the current trade Confirmations via mobileconf/getlist JSON endpoint
 		/// </summary>
 		/// <returns>list of Confirmation objects</returns>
 		public List<Confirmation> GetConfirmations()
 		{
+			EnsureValidAccessToken();
+
+			if (this.Authenticator.ServerTimeDiff == 0)
+			{
+				try
+				{
+					this.Authenticator.Sync();
+				}
+				catch (Exception)
+				{
+				}
+			}
+
 			long servertime = (SteamAuthenticator.CurrentTime + this.Authenticator.ServerTimeDiff) / 1000L;
 
 			var jids = JObject.Parse(this.Authenticator.SteamData).SelectToken("identity_secret");
@@ -1109,60 +1603,11 @@ namespace WinAuth
 			data.Add("a", this.Session.SteamId);
 			data.Add("k", timehash);
 			data.Add("t", servertime.ToString());
-			data.Add("m", "android");
+			data.Add("m", "react");
 			data.Add("tag", "conf");
 
-			string html = GetString(COMMUNITY_BASE + "/mobileconf/conf", "GET", data);
-
-			// save last html for confirmations details
-			ConfirmationsHtml = html;
-			ConfirmationsQuery = string.Join("&", Array.ConvertAll(data.AllKeys, key => String.Format("{0}={1}", HttpUtility.UrlEncode(key), HttpUtility.UrlEncode(data[key]))));
-
-			List<Confirmation> trades = new List<Confirmation>();
-
-			// extract the trades
-			Match match = _tradesRegex.Match(html);
-			while (match.Success)
-			{
-				var tradeIds = match.Groups[1].Value;
-
-				var trade = new Confirmation();
-
-				var innerMatch = _tradeConfidRegex.Match(tradeIds);
-				if (innerMatch.Success)
-				{
-					trade.Id = innerMatch.Groups[1].Value;
-				}
-				innerMatch = _tradeKeyRegex.Match(tradeIds);
-				if (innerMatch.Success)
-				{
-					trade.Key = innerMatch.Groups[1].Value;
-				}
-
-				var traded = match.Groups[2].Value;
-
-				innerMatch = _tradePlayerRegex.Match(traded);
-				if (innerMatch.Success)
-				{
-					if (innerMatch.Groups[1].Value.IndexOf("offline") != -1)
-					{
-						trade.Offline = true;
-					}
-					trade.Image = innerMatch.Groups[2].Value;
-				}
-
-				innerMatch = _tradeDetailsRegex.Match(traded);
-				if (innerMatch.Success)
-				{
-					trade.Details = innerMatch.Groups[1].Value;
-					trade.Traded = innerMatch.Groups[2].Value;
-					trade.When = innerMatch.Groups[3].Value;
-				}
-
-				trades.Add(trade);
-
-				match = match.NextMatch();
-			}
+			string json = GetString(COMMUNITY_BASE + "/mobileconf/getlist", "GET", data);
+			List<Confirmation> trades = ParseConfirmationsJson(json);
 
 			if (this.Session.Confirmations != null)
 			{
@@ -1201,27 +1646,56 @@ namespace WinAuth
 		/// <returns>html string of details</returns>
 		public string GetConfirmationDetails(Confirmation trade)
 		{
-			// build details URL
-			string url = COMMUNITY_BASE + "/mobileconf/details/" + trade.Id + "?" + ConfirmationsQuery;
+			EnsureValidAccessToken();
 
-			string response = this.GetString(url);
-			if (response.IndexOf("success") == -1)
-			{
-				throw new InvalidSteamRequestException("Invalid request from steam: " + response);
-			}
-			if (JObject.Parse(response).SelectToken("success").Value<bool>() == true)
-			{
-				string html = JObject.Parse(response).SelectToken("html").Value<string>();
+			long servertime = (SteamAuthenticator.CurrentTime + this.Authenticator.ServerTimeDiff) / 1000L;
+			var jids = JObject.Parse(this.Authenticator.SteamData).SelectToken("identity_secret");
+			string ids = (jids != null ? jids.Value<string>() : string.Empty);
+			string tag = "details" + trade.Id;
+			string timehash = CreateTimeHash(servertime, tag, ids);
 
-				Regex detailsRegex = new Regex(@"(.*<body[^>]*>\s*<div\s+class=""[^""]+"">).*(</div>.*?</body>\s*</html>)", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-				var match = detailsRegex.Match(this.ConfirmationsHtml);
-				if (match.Success == true)
+			var data = new NameValueCollection();
+			data.Add("p", this.Authenticator.DeviceId);
+			data.Add("a", this.Session.SteamId);
+			data.Add("k", timehash);
+			data.Add("t", servertime.ToString());
+			data.Add("m", "react");
+			data.Add("tag", tag);
+
+			try
+			{
+				string url = COMMUNITY_BASE + "/mobileconf/details/" + trade.Id;
+				string response = this.GetString(url, "GET", data);
+				if (string.IsNullOrEmpty(response) == false && response.IndexOf("success") != -1)
 				{
-					return match.Groups[1].Value + html + match.Groups[2].Value;
+					JObject json = JObject.Parse(response);
+					JToken successToken = json.SelectToken("success");
+					JToken htmlToken = json.SelectToken("html");
+					if (successToken != null && successToken.Value<bool>() == true && htmlToken != null)
+					{
+						string innerHtml = htmlToken.Value<string>();
+						if (string.IsNullOrEmpty(innerHtml) == false)
+						{
+							return "<html><head><meta charset=\"utf-8\"/><style>body{font-family:'Segoe UI',sans-serif;font-size:12px;background:#fff;color:#222;margin:8px;}</style></head><body>"
+								+ innerHtml
+								+ "</body></html>";
+						}
+					}
 				}
 			}
+			catch (Exception)
+			{
+				// Fall through to summary card
+			}
 
-			return "<html><head></head><body><p>Cannot load trade confirmation details</p></body></html>";
+			string detailsEsc = HttpUtility.HtmlEncode(trade.Details ?? string.Empty);
+			string tradedEsc = HttpUtility.HtmlEncode(trade.Traded ?? string.Empty);
+			string whenEsc = HttpUtility.HtmlEncode(trade.When ?? string.Empty);
+			return "<html><head><meta charset=\"utf-8\"/><style>body{font-family:'Segoe UI',sans-serif;font-size:12px;background:#fff;color:#222;margin:8px;}h3{margin:0 0 6px 0;}p{margin:4px 0;}</style></head><body>"
+				+ "<h3>" + detailsEsc + "</h3>"
+				+ "<p>" + tradedEsc + "</p>"
+				+ "<p style=\"color:#666;\">" + whenEsc + "</p>"
+				+ "</body></html>";
 		}
 
 		/// <summary>
@@ -1233,8 +1707,18 @@ namespace WinAuth
 		/// <returns>true if successful</returns>
 		public bool ConfirmTrade(string id, string key, bool accept)
 		{
-			if (string.IsNullOrEmpty(this.Session.OAuthToken) == true)
+			if (this.IsLoggedIn() == false)
 			{
+				return false;
+			}
+
+			try
+			{
+				EnsureValidAccessToken();
+			}
+			catch (Exception ex)
+			{
+				this.Error = ex.Message;
 				return false;
 			}
 
@@ -1242,7 +1726,8 @@ namespace WinAuth
 
 			var jids = JObject.Parse(this.Authenticator.SteamData).SelectToken("identity_secret");
 			string ids = (jids != null ? jids.Value<string>() : string.Empty);
-			var timehash = CreateTimeHash(servertime, "conf", ids);
+			string tag = accept ? "accept" : "reject";
+			var timehash = CreateTimeHash(servertime, tag, ids);
 
 			var data = new NameValueCollection();
 			data.Add("op", accept ? "allow" : "cancel");
@@ -1250,9 +1735,8 @@ namespace WinAuth
 			data.Add("a", this.Session.SteamId);
 			data.Add("k", timehash);
 			data.Add("t", servertime.ToString());
-			data.Add("m", "android");
-			data.Add("tag", "conf");
-			//
+			data.Add("m", "react");
+			data.Add("tag", tag);
 			data.Add("cid", id);
 			data.Add("ck", key);
 
@@ -1276,7 +1760,7 @@ namespace WinAuth
 				{
 					lock (this.Session.Confirmations)
 					{
-						if (this.Session.Confirmations.Ids.Contains(id) == true)
+						if (this.Session.Confirmations.Ids != null && this.Session.Confirmations.Ids.Contains(id) == true)
 						{
 							this.Session.Confirmations.Ids.Remove(id);
 						}
@@ -1325,22 +1809,98 @@ namespace WinAuth
 				Array.Copy(Encoding.UTF8.GetBytes(tag), 0, buffer, 8, bufferSize - 8);
 			}
 
-			HMACSHA1 hmac = new HMACSHA1(b64secret, true);
-			byte[] hash = hmac.ComputeHash(buffer);
-
-			return Convert.ToBase64String(hash, Base64FormattingOptions.None);
+			using (HMACSHA1 hmac = new HMACSHA1(b64secret, true))
+			{
+				byte[] hash = hmac.ComputeHash(buffer);
+				return Convert.ToBase64String(hash, Base64FormattingOptions.None);
+			}
 		}
 
-#region Web Request
+		#region Web Request
+
+		/// <summary>
+		/// Execute a request against api.steampowered.com IAuthenticationService
+		/// </summary>
+		private AuthApiResponse AuthApiRequest(string url, string method, NameValueCollection data)
+		{
+			string query = (data == null ? string.Empty : string.Join("&", Array.ConvertAll(data.AllKeys, key => string.Format("{0}={1}", HttpUtility.UrlEncode(key), HttpUtility.UrlEncode(data[key])))));
+			if (string.Compare(method, "GET", true) == 0 && string.IsNullOrEmpty(query) == false)
+			{
+				url += (url.IndexOf("?") == -1 ? "?" : "&") + query;
+			}
+
+			HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+			request.Method = method;
+			request.Accept = "application/json, text/plain, */*";
+			request.ServicePoint.Expect100Continue = false;
+			request.UserAgent = AUTH_USERAGENT;
+			request.AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip;
+			request.Headers.Add(HttpRequestHeader.Cookie, MOBILE_AUTH_COOKIE_HEADER);
+
+			if (string.Compare(method, "POST", true) == 0)
+			{
+				byte[] bodyBytes = Encoding.UTF8.GetBytes(query);
+				request.ContentType = "application/x-www-form-urlencoded; charset=UTF-8";
+				request.ContentLength = bodyBytes.Length;
+
+				using (Stream reqStream = request.GetRequestStream())
+				{
+					reqStream.Write(bodyBytes, 0, bodyBytes.Length);
+				}
+			}
+
+			try
+			{
+				using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+				{
+					AuthApiResponse result = new AuthApiResponse();
+					result.EResult = 0;
+
+					string eresultHeader = response.Headers["x-eresult"];
+					if (string.IsNullOrEmpty(eresultHeader) == false)
+					{
+						int parsed;
+						if (int.TryParse(eresultHeader, out parsed) == true)
+						{
+							result.EResult = parsed;
+						}
+					}
+					else if (response.StatusCode == HttpStatusCode.OK)
+					{
+						result.EResult = 1;
+					}
+
+					result.ErrorMessage = response.Headers["x-error_message"];
+
+					using (MemoryStream ms = new MemoryStream())
+					{
+						byte[] buffer = new byte[4096];
+						int read;
+						using (Stream respStream = response.GetResponseStream())
+						{
+							while ((read = respStream.Read(buffer, 0, buffer.Length)) > 0)
+							{
+								ms.Write(buffer, 0, read);
+							}
+						}
+						result.Body = Encoding.UTF8.GetString(ms.ToArray());
+					}
+
+					// Log redacted metadata only (never log passwords or tokens)
+					Logger.Info("{0}\t{1}\tEResult={2}", method, StripQuery(url), result.EResult);
+					return result;
+				}
+			}
+			catch (Exception ex)
+			{
+				Logger.Error(ex, "{0}\t{1}", method, StripQuery(url));
+				throw;
+			}
+		}
 
 		/// <summary>
 		/// Get binary data web request
 		/// </summary>
-		/// <param name="url">url</param>
-		/// <param name="method">GET or POST</param>
-		/// <param name="formdata">optional form data</param>
-		/// <param name="headers">optional headers</param>
-		/// <returns>array of returned data</returns>
 		public byte[] GetData(string url, string method = null, NameValueCollection formdata = null, NameValueCollection headers = null)
 		{
 			return Request(url, method ?? "GET", formdata, headers);
@@ -1349,11 +1909,6 @@ namespace WinAuth
 		/// <summary>
 		/// Get string from web request
 		/// </summary>
-		/// <param name="url">url</param>
-		/// <param name="method">GET or POST</param>
-		/// <param name="formdata">optional form data</param>
-		/// <param name="headers">optional headers</param>
-		/// <returns>string of returned data</returns>
 		public string GetString(string url, string method = null, NameValueCollection formdata = null, NameValueCollection headers = null)
 		{
 			byte[] data = Request(url, method ?? "GET", formdata, headers);
@@ -1370,24 +1925,16 @@ namespace WinAuth
 		/// <summary>
 		/// Make a request to Steam URL
 		/// </summary>
-		/// <param name="url">url</param>
-		/// <param name="method">GET or POST</param>
-		/// <param name="formdata">optional form data</param>
-		/// <param name="headers">optional headers</param>
-		/// <returns>returned data</returns>
 		protected byte[] Request(string url, string method, NameValueCollection data, NameValueCollection headers)
 		{
-			// ensure only one request per account at a time
 			lock (this)
 			{
-				// create form-encoded data for query or body
-				string query = (data == null ? string.Empty : string.Join("&", Array.ConvertAll(data.AllKeys, key => String.Format("{0}={1}", HttpUtility.UrlEncode(key), HttpUtility.UrlEncode(data[key])))));
-				if (string.Compare(method, "GET", true) == 0)
+				string query = (data == null ? string.Empty : string.Join("&", Array.ConvertAll(data.AllKeys, key => string.Format("{0}={1}", HttpUtility.UrlEncode(key), HttpUtility.UrlEncode(data[key])))));
+				if (string.Compare(method, "GET", true) == 0 && string.IsNullOrEmpty(query) == false)
 				{
 					url += (url.IndexOf("?") == -1 ? "?" : "&") + query;
 				}
 
-				// call the server
 				HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
 				request.Method = method;
 				request.Accept = "text/javascript, text/html, application/xml, text/xml, */*";
@@ -1404,47 +1951,46 @@ namespace WinAuth
 
 				if (string.Compare(method, "POST", true) == 0)
 				{
+					byte[] bodyBytes = Encoding.UTF8.GetBytes(query);
 					request.ContentType = "application/x-www-form-urlencoded; charset=UTF-8";
-					request.ContentLength = query.Length;
+					request.ContentLength = bodyBytes.Length;
 
-					StreamWriter requestStream = new StreamWriter(request.GetRequestStream());
-					requestStream.Write(query);
-					requestStream.Close();
+					using (Stream reqStream = request.GetRequestStream())
+					{
+						reqStream.Write(bodyBytes, 0, bodyBytes.Length);
+					}
 				}
 
 				try
 				{
 					using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
 					{
-						LogRequest(method, url, request.CookieContainer, data, response.StatusCode.ToString() + " " + response.StatusDescription);
+						LogRequest(method, url, response.StatusCode.ToString() + " " + response.StatusDescription);
 
-						// OK?
 						if (response.StatusCode != HttpStatusCode.OK)
 						{
 							throw new InvalidSteamRequestException(string.Format("{0}: {1}", (int)response.StatusCode, response.StatusDescription));
 						}
 
-						// load the response
 						using (MemoryStream ms = new MemoryStream())
 						{
 							byte[] buffer = new byte[4096];
 							int read;
-							while ((read = response.GetResponseStream().Read(buffer, 0, 4096)) > 0)
+							using (Stream respStream = response.GetResponseStream())
 							{
-								ms.Write(buffer, 0, read);
+								while ((read = respStream.Read(buffer, 0, 4096)) > 0)
+								{
+									ms.Write(buffer, 0, read);
+								}
 							}
 
-							byte[] responsedata = ms.ToArray();
-
-							LogRequest(method, url, request.CookieContainer, data, responsedata != null && responsedata.Length != 0 ? Encoding.UTF8.GetString(responsedata) : string.Empty);
-
-							return responsedata;
+							return ms.ToArray();
 						}
 					}
 				}
 				catch (Exception ex)
 				{
-					LogException(method, url, request.CookieContainer, data, ex);
+					LogException(method, url, ex);
 
 					if (ex is WebException && ((WebException)ex).Response != null && ((HttpWebResponse)((WebException)ex).Response).StatusCode == HttpStatusCode.Forbidden)
 					{
@@ -1455,109 +2001,37 @@ namespace WinAuth
 			}
 		}
 
-		/// <summary>
-		/// Log an exception from a Request
-		/// </summary>
-		/// <param name="method">Get or POST</param>
-		/// <param name="url">Request URL</param>
-		/// <param name="cookies">cookie container</param>
-		/// <param name="request">Request data</param>
-		/// <param name="ex">Thrown exception</param>
-		private static void LogException(string method, string url, CookieContainer cookies, NameValueCollection request, Exception ex)
+		private static string StripQuery(string url)
 		{
-			StringBuilder data = new StringBuilder();
-			if (cookies != null)
+			if (string.IsNullOrEmpty(url) == true)
 			{
-				foreach (Cookie cookie in cookies.GetCookies(new Uri(url)))
-				{
-					if (data.Length == 0)
-					{
-						data.Append("Cookies:");
-					}
-					else
-					{
-						data.Append("&");
-					}
-					data.Append(cookie.Name + "=" + cookie.Value);
-				}
-				data.Append(" ");
+				return string.Empty;
 			}
-
-			if (request != null)
-			{
-				foreach (var key in request.AllKeys)
-				{
-					if (data.Length == 0)
-					{
-						data.Append("Req:");
-					}
-					else
-					{
-						data.Append("&");
-					}
-					data.Append(key + "=" + request[key]);
-				}
-				data.Append(" ");
-			}
-
-			Logger.Error(ex, "{0}\t{1}\t{2}", method, url, data.ToString());
+			int idx = url.IndexOf('?');
+			return idx >= 0 ? url.Substring(0, idx) : url;
 		}
 
 		/// <summary>
-		/// Log a normal response
+		/// Log an exception from a Request (without sensitive cookies/tokens/passwords)
 		/// </summary>
-		/// <param name="method">Get or POST</param>
-		/// <param name="url">Request URL</param>
-		/// <param name="cookies">cookie container</param>
-		/// <param name="request">Request data</param>
-		/// <param name="response">response body</param>
-		private static void LogRequest(string method, string url, CookieContainer cookies, NameValueCollection request, string response)
+		private static void LogException(string method, string url, Exception ex)
 		{
-			StringBuilder data = new StringBuilder();
-			if (cookies != null)
-			{
-				foreach (Cookie cookie in cookies.GetCookies(new Uri(url)))
-				{
-					if (data.Length == 0)
-					{
-						data.Append("Cookies:");
-					}
-					else
-					{
-						data.Append("&");
-					}
-					data.Append(cookie.Name + "=" + cookie.Value);
-				}
-				data.Append(" ");
-			}
-
-			if (request != null)
-			{
-				foreach (var key in request.AllKeys)
-				{
-					if (data.Length == 0)
-					{
-						data.Append("Req:");
-					}
-					else
-					{
-						data.Append("&");
-					}
-					data.Append(key + "=" + request[key]);
-				}
-				data.Append(" ");
-			}
-
-			Logger.Info("{0}\t{1}\t{2}\t{3}", method, url, data.ToString(), (response != null ? response.Replace("\n", "\\n").Replace("\r", "") : string.Empty));
+			Logger.Error(ex, "{0}\t{1}", method, StripQuery(url));
 		}
 
-#endregion
+		/// <summary>
+		/// Log a normal response (without sensitive cookies/tokens/passwords)
+		/// </summary>
+		private static void LogRequest(string method, string url, string status)
+		{
+			Logger.Info("{0}\t{1}\t{2}", method, StripQuery(url), status);
+		}
+
+		#endregion
 
 		/// <summary>
 		/// Convert a hex string into a byte array. E.g. "001f406a" -> byte[] {0x00, 0x1f, 0x40, 0x6a}
 		/// </summary>
-		/// <param name="hex">hex string to convert</param>
-		/// <returns>byte[] of hex string</returns>
 		private static byte[] StringToByteArray(string hex)
 		{
 			int len = hex.Length;
@@ -1570,13 +2044,10 @@ namespace WinAuth
 		}
 
 		/// <summary>
-		/// Convert a byte array into a ascii hex string, e.g. byte[]{0x00,0x1f,0x40,ox6a} -> "001f406a"
+		/// Convert a byte array into a ascii hex string
 		/// </summary>
-		/// <param name="bytes">byte array to convert</param>
-		/// <returns>string version of byte array</returns>
 		private static string ByteArrayToString(byte[] bytes)
 		{
-			// Use BitConverter, but it sticks dashes in the string
 			return BitConverter.ToString(bytes).Replace("-", string.Empty);
 		}
 
@@ -1592,8 +2063,5 @@ namespace WinAuth
 		{
 			public UnauthorisedSteamRequestException(Exception ex = null) : base("Unauthorised", ex) { }
 		}
-
 	}
-
-
 }

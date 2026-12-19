@@ -330,9 +330,13 @@ namespace MetroFramework.Controls
 
             e.Graphics.SmoothingMode = SmoothingMode.HighQuality;
 
+            int boxSize = (int)Math.Round(12 * MetroFonts.DpiScale);
+            int dotSize = Math.Max(4, (int)Math.Round(6 * MetroFonts.DpiScale));
+            int gap = (int)Math.Round(4 * MetroFonts.DpiScale);
+
             using (Pen p = new Pen(borderColor))
             {
-                Rectangle boxRect = new Rectangle(0, Height / 2 - 6, 12, 12);
+                Rectangle boxRect = new Rectangle(0, Height / 2 - boxSize / 2, boxSize, boxSize);
                 e.Graphics.DrawEllipse(p, boxRect);
             }
 
@@ -342,14 +346,16 @@ namespace MetroFramework.Controls
 
                 using (SolidBrush b = new SolidBrush(fillColor))
                 {
-                    Rectangle boxRect = new Rectangle(3, Height / 2 - 3, 6, 6);
+                    int dotOffset = (boxSize - dotSize) / 2;
+                    Rectangle boxRect = new Rectangle(dotOffset, Height / 2 - boxSize / 2 + dotOffset, dotSize, dotSize);
                     e.Graphics.FillEllipse(b, boxRect);
                 }
             }
 
             e.Graphics.SmoothingMode = SmoothingMode.Default;
 
-            Rectangle textRect = new Rectangle(16, 0, Width - 16, Height);
+            int textX = boxSize + gap;
+            Rectangle textRect = new Rectangle(textX, 0, Width - textX, Height);
             TextRenderer.DrawText(e.Graphics, Text, MetroFonts.CheckBox(metroCheckBoxSize, metroCheckBoxWeight), textRect, foreColor, MetroPaint.GetTextFormatFlags(TextAlign));
 
             OnCustomPaintForeground(new MetroPaintEventArgs(Color.Empty, foreColor, e.Graphics));
@@ -487,7 +493,8 @@ namespace MetroFramework.Controls
             {
                 proposedSize = new Size(int.MaxValue, int.MaxValue);
                 preferredSize = TextRenderer.MeasureText(g, Text, MetroFonts.CheckBox(metroCheckBoxSize, metroCheckBoxWeight), proposedSize, MetroPaint.GetTextFormatFlags(TextAlign));
-                preferredSize.Width += 16;
+                preferredSize.Width += (int)Math.Round(16 * MetroFonts.DpiScale) + 2;
+                preferredSize.Height = Math.Max(preferredSize.Height, (int)Math.Round(14 * MetroFonts.DpiScale));
             }
 
             return preferredSize;
